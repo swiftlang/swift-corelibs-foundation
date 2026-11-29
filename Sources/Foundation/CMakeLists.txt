@@ -20,7 +20,6 @@ add_library(Foundation
     Bundle.swift
     ByteCountFormatter.swift
     CGFloat.swift
-    CharacterSet.swift
     DateComponents.swift
     DateComponentsFormatter.swift
     DateFormatter.swift
@@ -57,9 +56,9 @@ add_library(Foundation
     NSAttributedString.swift
     NSCache.swift
     NSCalendar.swift
+    NSCFCalendarBridging.swift
     NSCFArray.swift
     NSCFBoolean.swift
-    NSCFCharacterSet.swift
     NSCFDictionary.swift
     NSCFSet.swift
     NSCFString.swift
@@ -138,6 +137,7 @@ add_library(Foundation
     Timer.swift
     Unit.swift
     URL.swift
+    URL+CoreFoundation.swift
     URLComponents.swift
     URLQueryItem.swift
     URLResourceKey.swift

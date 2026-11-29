@@ -304,6 +304,18 @@ class TestXMLDocument : LoopbackServerTest {
         }
     }
 
+    func test_attributeURIRoundTrips() throws {
+        let element = XMLElement(name: "root")
+        let attr = try XCTUnwrap(XMLNode.attribute(withName: "id", stringValue: "x") as? XMLNode)
+        element.addAttribute(attr)
+
+        attr.uri = "http://example.com/ns"
+        XCTAssertEqual(attr.uri, "http://example.com/ns")
+
+        attr.uri = nil
+        XCTAssertNil(attr.uri)
+    }
+
     func test_comments() {
         let element = XMLElement(name: "root")
         let comment = XMLNode.comment(withStringValue:"Here is a comment") as! XMLNode
@@ -449,6 +461,14 @@ class TestXMLDocument : LoopbackServerTest {
         #endif
     }
 
+    func test_elementDeclNameInjectionDoesNotReparseMarkup() throws {
+        // Verify we can't inject XML using `XMLDTDNode.name`
+        let decl = try XCTUnwrap(XMLDTDNode(xmlString: "<!ELEMENT foo EMPTY>"))
+        decl.name = "foo ANY> <!ELEMENT bar"
+        decl.stringValue = "(a)"   // trigger reparse
+        XCTAssertNotEqual(decl.dtdKind, .anyDeclaration, "injected markup")
+    }
+
     func test_dtd() throws {
         let node = XMLNode.dtdNode(withXMLString:"<!ELEMENT foo (#PCDATA)>") as! XMLDTDNode
         XCTAssert(node.name == "foo")
@@ -515,7 +535,39 @@ class TestXMLDocument : LoopbackServerTest {
             XCTFail("\(error)")
         }
     }
+
+    func test_validateHonorsNodeLoadExternalEntitiesNever() throws {
+        try withTemporaryDirectory { directoryURL, _ in
+            let dtdURL = directoryURL.appendingPathComponent("root.dtd")
+            try "<!ELEMENT root EMPTY>\n".write(to: dtdURL, atomically: true, encoding: .utf8)
+            let xmlString = "<?xml version=\"1.0\"?><!DOCTYPE root SYSTEM \"\(dtdURL.absoluteString)\"><root/>"
+
+            let doc = try XMLDocument(xmlString: xmlString, options: [])
+            XCTAssertNoThrow(try doc.validate(), "the external DTD should be loaded by default")
+            XCTAssertNoThrow(try (doc.copy() as! XMLDocument).validate(), "the external DTD should be loaded by default")
+
+            let neverDoc = try XMLDocument(xmlString: xmlString, options: [.nodeLoadExternalEntitiesNever])
+            XCTAssertThrowsError(try neverDoc.validate(), "the external DTD should not be loaded")
+            XCTAssertThrowsError(try (neverDoc.copy() as! XMLDocument).validate(), "the external DTD should not be loaded")
+            XCTAssertThrowsError(try XMLDocument(xmlString: xmlString, options: [.nodeLoadExternalEntitiesNever, .documentValidate]), "the external DTD should not be loaded")
+
+            XCTAssertNoThrow(try doc.validate(), "the external DTD should still be loaded by default")
+        }
+    }
     
+    func test_dtdNotationAddChild() throws {
+        let dtd = XMLDTD()
+        dtd.name = "root"
+        let notation = try XCTUnwrap(XMLDTDNode(xmlString: "<!NOTATION foo SYSTEM 'bar'>"))
+        XCTAssertEqual(notation.kind, .notationDeclaration)
+
+        dtd.addChild(notation)
+
+        XCTAssertEqual(dtd.childCount, 0)
+        let registered = dtd.notationDeclaration(forName: "foo")
+        XCTAssertEqual(registered?.name, "foo")
+    }
+
     func test_dtd_attributes() throws {
         let doc = try XMLDocument(contentsOf: testBundle().url(forResource: "NSXMLDTDTestData", withExtension: "xml")!, options: [])
         let dtd = doc.dtd!

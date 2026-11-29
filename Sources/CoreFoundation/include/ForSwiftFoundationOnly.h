@@ -25,10 +25,7 @@
 #include "CFLogUtilities.h"
 #include "CFDateIntervalFormatter.h"
 #include "ForFoundationOnly.h"
-#include "CFCharacterSetPriv.h"
 #include "CFURLPriv.h"
-#include "CFURLComponents.h"
-#include "CFRunArray.h"
 #include "CFDateComponents.h"
 
 #if TARGET_OS_WIN32
@@ -221,27 +218,6 @@ struct _NSRunLoop {
 };
 #endif
 
-struct _NSCharacterSetBridge {
-    _Nullable CFCharacterSetRef (*_Nonnull _expandedCFCharacterSet)(CFTypeRef cset);
-    _Nonnull CFDataRef (*_Nonnull _retainedBitmapRepresentation)(CFTypeRef cset);
-    
-    bool (*_Nonnull characterIsMember)(CFTypeRef cset, UniChar ch);
-    _Nonnull CFMutableCharacterSetRef (*_Nonnull mutableCopy)(CFTypeRef cset);
-    bool (*_Nonnull longCharacterIsMember)(CFTypeRef cset, UTF32Char ch);
-    bool (*_Nonnull hasMemberInPlane)(CFTypeRef cset, uint8_t thePlane);
-    _Nonnull CFCharacterSetRef (*_Nonnull invertedSet)(CFTypeRef cset);
-};
-
-struct _NSMutableCharacterSetBridge {
-    void (*_Nonnull addCharactersInRange)(CFTypeRef cset, CFRange range);
-    void (*_Nonnull removeCharactersInRange)(CFTypeRef cset, CFRange range);
-    void (*_Nonnull addCharactersInString)(CFTypeRef cset, CFStringRef string);
-    void (*_Nonnull removeCharactersInString)(CFTypeRef cset, CFStringRef string);
-    void (*_Nonnull formUnionWithCharacterSet)(CFTypeRef cset, CFTypeRef other);
-    void (*_Nonnull formIntersectionWithCharacterSet)(CFTypeRef cset, CFTypeRef other);
-    void (*_Nonnull invert)(CFTypeRef cset);
-};
-
 struct _NSNumberBridge {
     CFNumberType (*_Nonnull _cfNumberGetType)(CFTypeRef number);
     bool (*_Nonnull boolValue)(CFTypeRef number);
@@ -260,17 +236,6 @@ struct _NSDataBridge {
     void (*_Nonnull replaceBytes)(CFTypeRef obj, CFRange range, const void *_Nullable newBytes, CFIndex newLength);
 };
 
-struct _NSURLBridge {
-    Boolean (*_Nonnull copyResourcePropertyForKey)(CFTypeRef url, CFStringRef key, CFTypeRef _Nullable *_Nullable propertyValueTypeRefPtr, CFErrorRef *error);
-    CFDictionaryRef _Nullable (*_Nonnull copyResourcePropertiesForKeys)(CFTypeRef url, CFArrayRef keys, CFErrorRef *error);
-    Boolean (*_Nonnull setResourcePropertyForKey)(CFTypeRef url, CFStringRef key, CFTypeRef _Nullable propertyValue, CFErrorRef *error);
-    Boolean (*_Nonnull setResourcePropertiesForKeys)(CFTypeRef url, CFDictionaryRef keyedPropertyValues, CFErrorRef *error);
-    void (*_Nonnull clearResourcePropertyCacheForKey)(CFTypeRef url, CFStringRef key);
-    void (*_Nonnull clearResourcePropertyCache)(CFTypeRef url);
-    void (*_Nonnull setTemporaryResourceValueForKey)(CFTypeRef url, CFStringRef key, CFTypeRef propertyValue);
-    Boolean (*_Nonnull resourceIsReachable)(CFTypeRef url, CFErrorRef *error);
-};
-
 struct _CFSwiftBridge {
     struct _NSObjectBridge NSObject;
     struct _NSArrayBridge NSArray;
@@ -284,11 +249,8 @@ struct _CFSwiftBridge {
 #if !TARGET_OS_WASI
     struct _NSRunLoop NSRunLoop;
 #endif
-    struct _NSCharacterSetBridge NSCharacterSet;
-    struct _NSMutableCharacterSetBridge NSMutableCharacterSet;
     struct _NSNumberBridge NSNumber;
     struct _NSDataBridge NSData;
-    struct _NSURLBridge NSURL;
 };
 
 struct _NSCFXMLBridgeStrong {
@@ -357,24 +319,6 @@ CF_EXPORT void _CFRuntimeBridgeTypeToClass(CFTypeID type, const void *isa);
 
 CF_EXPORT CFNumberType _CFNumberGetType2(CFNumberRef number);
 
-typedef	unsigned char __cf_uuid[16];
-typedef	char __cf_uuid_string[37];
-typedef __cf_uuid _cf_uuid_t;
-typedef __cf_uuid_string _cf_uuid_string_t;
-
-CF_EXPORT void _cf_uuid_clear(_cf_uuid_t _Nonnull uu);
-CF_EXPORT int _cf_uuid_compare(const _cf_uuid_t _Nonnull uu1, const _cf_uuid_t _Nonnull uu2);
-CF_EXPORT void _cf_uuid_copy(_cf_uuid_t _Nonnull dst, const _cf_uuid_t _Nonnull src);
-CF_EXPORT void _cf_uuid_generate(_cf_uuid_t _Nonnull out);
-CF_EXPORT void _cf_uuid_generate_random(_cf_uuid_t _Nonnull out);
-CF_EXPORT void _cf_uuid_generate_time(_cf_uuid_t _Nonnull out);
-CF_EXPORT int _cf_uuid_is_null(const _cf_uuid_t _Nonnull uu);
-CF_EXPORT int _cf_uuid_parse(const _cf_uuid_string_t _Nonnull in, _cf_uuid_t _Nonnull uu);
-CF_EXPORT void _cf_uuid_unparse(const _cf_uuid_t _Nonnull uu, _cf_uuid_string_t _Nonnull out);
-CF_EXPORT void _cf_uuid_unparse_lower(const _cf_uuid_t _Nonnull uu, _cf_uuid_string_t _Nonnull out);
-CF_EXPORT void _cf_uuid_unparse_upper(const _cf_uuid_t _Nonnull uu, _cf_uuid_string_t _Nonnull out);
-
-
 CF_PRIVATE CFStringRef _CFProcessNameString(void);
 CF_PRIVATE CFIndex __CFProcessorCount(void);
 CF_PRIVATE uint64_t __CFMemorySize(void);
@@ -434,11 +378,6 @@ CF_EXPORT _CFThreadRef _CFThreadCreate(const _CFThreadAttributes attrs, void *_N
 CF_CROSS_PLATFORM_EXPORT int _CFThreadSetName(_CFThreadRef thread, const char *_Nonnull name);
 CF_CROSS_PLATFORM_EXPORT int _CFThreadGetName(char *_Nonnull buf, int length);
 
-CF_EXPORT Boolean _CFCharacterSetIsLongCharacterMember(CFCharacterSetRef theSet, UTF32Char theChar);
-CF_EXPORT CFCharacterSetRef _CFCharacterSetCreateCopy(CFAllocatorRef alloc, CFCharacterSetRef theSet);
-CF_EXPORT CFMutableCharacterSetRef _CFCharacterSetCreateMutableCopy(CFAllocatorRef alloc, CFCharacterSetRef theSet);
-CF_CROSS_PLATFORM_EXPORT void _CFCharacterSetInitCopyingSet(CFAllocatorRef alloc, CFMutableCharacterSetRef cset, CFCharacterSetRef theSet, bool isMutable, bool validateSubclasses);
-
 CF_EXPORT _Nullable CFErrorRef CFReadStreamCopyError(CFReadStreamRef _Null_unspecified stream);
 
 CF_EXPORT _Nullable CFErrorRef CFWriteStreamCopyError(CFWriteStreamRef _Null_unspecified stream);
@@ -450,9 +389,6 @@ CF_CROSS_PLATFORM_EXPORT CFStringRef _Nullable _CFBundleCopyLoadedImagePathForAd
 
 CF_CROSS_PLATFORM_EXPORT CFStringRef __CFTimeZoneCopyDataVersionString(void);
 
-CF_CROSS_PLATFORM_EXPORT void *_Nullable _CFURLCopyResourceInfo(CFURLRef url);
-CF_CROSS_PLATFORM_EXPORT void *_CFURLCopyResourceInfoInitializingAtomicallyIfNeeded(CFURLRef url, CFTypeRef initialValue);
-CF_CROSS_PLATFORM_EXPORT void _CFURLSetResourceInfo(CFURLRef url, CFTypeRef resourceInfo);
 
 // https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html
 // Version 0.8
@@ -477,7 +413,6 @@ CF_EXPORT CFStringRef _CFXDGCreateCacheDirectoryPath(void);
 /// a single base directory relative to which user-specific runtime files and other file objects should be placed. This directory is defined by the environment variable $XDG_RUNTIME_DIR.
 CF_EXPORT CFStringRef _CFXDGCreateRuntimeDirectoryPath(void);
 
-CF_CROSS_PLATFORM_EXPORT void __CFURLComponentsDeallocate(CFTypeRef cf);
 
 typedef struct {
     void *_Nonnull memory;

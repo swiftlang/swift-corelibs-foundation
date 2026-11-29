@@ -21,7 +21,6 @@
 #include <assert.h>
 #include "CFUUID.h"
 #include "CFCalendar.h"
-#include "CFURLComponents.h"
 #if TARGET_OS_MAC
 #include <dlfcn.h>
 #include <mach-o/dyld.h>
@@ -207,7 +206,6 @@ _CFClassTables __CFRuntimeClassTables __attribute__((aligned)) = {
     [_kCFRuntimeIDCFBinaryHeap] = &__CFBinaryHeapClass,
     [_kCFRuntimeIDCFBitVector] = &__CFBitVectorClass,
     [_kCFRuntimeIDCFUUID] = &__CFUUIDClass,
-    [_kCFRuntimeIDCFStorage] = &__CFStorageClass,
     [_kCFRuntimeIDCFTree] = &__CFTreeClass,
     [_kCFRuntimeIDCFError] = &__CFErrorClass,
     [_kCFRuntimeIDCFLocale] = &__CFLocaleClass,
@@ -246,15 +244,11 @@ _CFClassTables __CFRuntimeClassTables __attribute__((aligned)) = {
 #endif
     [_kCFRuntimeIDCFReadStream] = &__CFReadStreamClass,
     [_kCFRuntimeIDCFWriteStream] = &__CFWriteStreamClass,
-    [_kCFRuntimeIDCFAttributedString] = &__CFAttributedStringClass,
-    [_kCFRuntimeIDCFRunArray] = &__CFRunArrayClass,
-    [_kCFRuntimeIDCFCharacterSet] = &__CFCharacterSetClass,
     
     
     [_kCFRuntimeIDCFURL] = &__CFURLClass,
 
     
-    [_kCFRuntimeIDCFURLComponents] = &__CFURLComponentsClass,
     [_kCFRuntimeIDCFDateComponents] = &__CFDateComponentsClass,
     [_kCFRuntimeIDCFRelativeDateTimeFormatter] = &__CFRelativeDateTimeFormatterClass,
     [_kCFRuntimeIDCFListFormatter] = &__CFListFormatterClass,
@@ -1014,7 +1008,6 @@ extern CFTypeID CFBitVectorGetTypeID(void);
 extern CFTypeID CFTreeGetTypeID(void);
 extern CFTypeID CFPlugInInstanceGetTypeID(void);
 extern CFTypeID CFStringTokenizerGetTypeID(void);
-extern CFTypeID CFStorageGetTypeID(void);
 #if TARGET_OS_LINUX || TARGET_OS_BSD || (TARGET_OS_OSX && !DEPLOYMENT_RUNTIME_OBJC)
 CF_PRIVATE void __CFTSDInitialize(void);
 #endif
@@ -1093,7 +1086,6 @@ static struct {
     {"CFNETWORK_LIBRARY_PATH", NULL},
     {"CFUUIDVersionNumber", NULL},
     {"CFBundleDisableStringsSharing", NULL},
-    {"CFCharacterSetCheckForExpandedSet", NULL},
     {"CF_CHARSET_PATH", NULL},
     {"__CF_USER_TEXT_ENCODING", NULL},
     {"APPLE_FRAMEWORKS_ROOT", NULL},
@@ -1264,7 +1256,6 @@ void __CFInitialize(void) {
 
         CFNumberGetTypeID();		// NB: This does other work
 
-        __CFCharacterSetInitialize();
         __CFDateInitialize();
         
 #if DEPLOYMENT_RUNTIME_SWIFT

@@ -15,7 +15,6 @@
 add_library(CoreFoundation STATIC
     CFApplicationPreferences.c
     CFArray.c
-    CFAttributedString.c
     CFBag.c
     CFBase.c
     CFBasicHash.c
@@ -40,7 +39,6 @@ add_library(CoreFoundation STATIC
     CFBurstTrie.c
     CFCalendar_Enumerate.c
     CFCalendar.c
-    CFCharacterSet.c
     CFConcreteStreams.c
     CFData.c
     CFDate.c
@@ -67,14 +65,12 @@ add_library(CoreFoundation STATIC
     CFPropertyList.c
     CFRegularExpression.c
     CFRelativeDateTimeFormatter.c
-    CFRunArray.c
     CFRunLoop.c
     CFRuntime.c
     CFSet.c
     CFSocket.c
     CFSocketStream.c
     CFSortFunctions.c
-    CFStorage.c
     CFStream.c
     CFString.c
     CFStringEncodingConverter.c
@@ -92,8 +88,6 @@ add_library(CoreFoundation STATIC
     CFUnicodePrecomposition.c
     CFURL.c
     CFURLAccess.c
-    CFURLComponents_URIParser.c
-    CFURLComponents.c
     CFUtilities.c
     CFUUID.c
     CFWindowsUtilities.c

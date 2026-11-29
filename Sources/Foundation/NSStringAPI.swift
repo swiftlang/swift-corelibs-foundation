@@ -14,6 +14,9 @@
 //
 //===----------------------------------------------------------------------===//
 
+@_spi(SwiftCorelibsFoundation) import FoundationEssentials
+@_implementationOnly import CoreFoundation
+
 // Open Issues
 // ===========
 //
@@ -413,10 +416,20 @@ extension String {
     /// values are substituted according to given locale information.
     public init(format: __shared String, locale: __shared Locale?, arguments: __shared [CVarArg]) {
         self = withVaList(arguments) {
-            String._unconditionallyBridgeFromObjectiveC(
-                NSString(format: format, locale: locale?._bridgeToObjectiveC(), arguments: $0)
-            )
+            String(format: format, locale: locale, argumentPointer: $0)
         }
+    }
+
+    init(format: __shared String, locale: __shared Locale?, argumentPointer: CVaListPointer, cfDescription: Bool = false) {
+        self.init(_format: format, locale: locale, args: argumentPointer, descriptionFunc: { anyObject, locale in
+            guard let nsObject = anyObject as? NSObject else {
+                if cfDescription, let cfType = anyObject as? CFTypeRef, let cfDesc = CFCopyDescription(cfType)?._swiftObject {
+                    return cfDesc
+                }
+                return "*nil description*"
+            }
+            return _NSFormattingDescription(nsObject, locale: locale)
+        })
     }
 
     public init(_ cocoaString: NSString) {
@@ -619,15 +632,6 @@ extension StringProtocol {
         return res
     }
 
-    // - (NSArray *)
-    //     componentsSeparatedByCharactersInSet:(NSCharacterSet *)separator
-
-    /// Returns an array containing substrings from the string
-    /// that have been divided by characters in the given set.
-    public func components(separatedBy separator: CharacterSet) -> [String] {
-        return _ns.components(separatedBy: separator)
-    }
-
     // - (const char *)cStringUsingEncoding:(NSStringEncoding)encoding
 
     /// Returns a representation of the string as a C string
@@ -795,29 +799,6 @@ extension StringProtocol {
         return String.Encoding(rawValue: _ns.smallestEncoding)
     }
 
-    // - (NSString *)
-    //     stringByAddingPercentEncodingWithAllowedCharacters:
-    //       (NSCharacterSet *)allowedCharacters
-
-    /// Returns a new string created by replacing all characters in the string
-    /// not in the specified set with percent encoded characters.
-    public func addingPercentEncoding(
-        withAllowedCharacters allowedCharacters: CharacterSet
-        ) -> String? {
-        // FIXME: the documentation states that this method can return nil if the
-        // transformation is not possible, without going into further details.  The
-        // implementation can only return nil if malloc() returns nil, so in
-        // practice this is not possible.  Still, to be consistent with
-        // documentation, we declare the method as returning an optional String.
-        //
-        // <rdar://problem/17901698> Docs for -[NSString
-        // stringByAddingPercentEncodingWithAllowedCharacters] don't precisely
-        // describe when return value is nil
-        return _ns.addingPercentEncoding(withAllowedCharacters:
-            allowedCharacters
-        )
-    }
-
     // - (NSString *)stringByAppendingFormat:(NSString *)format, ...
 
     /// Returns a string created by appending a string constructed from a given
@@ -869,14 +850,6 @@ extension StringProtocol {
             startingAt: padIndex)
     }
 
-    // @property NSString* stringByRemovingPercentEncoding;
-
-    /// A new string made from the string by replacing all percent encoded
-    /// sequences with the matching UTF-8 characters.
-    public var removingPercentEncoding: String? {
-        return _ns.removingPercentEncoding
-    }
-
     // - (NSString *)
     //     stringByReplacingCharactersInRange:(NSRange)range
     //     withString:(NSString *)replacement
@@ -925,14 +898,6 @@ extension StringProtocol {
                 )
                 )
             : _ns.replacingOccurrences(of: target, with: replacement)
-    }
-
-    // - (NSString *)stringByTrimmingCharactersInSet:(NSCharacterSet *)set
-
-    /// Returns a new string made by removing from both ends of
-    /// the `String` characters contained in a given character set.
-    public func trimmingCharacters(in set: CharacterSet) -> String {
-        return _ns.trimmingCharacters(in: set)
     }
 
     //===--- Omitted due to redundancy with "utf8" property -----------------===//
@@ -1136,36 +1101,6 @@ extension StringProtocol {
     //===--- Omitted by apparent agreement during API review 5/20/2014 ------===//
     // @property BOOL absolutePath;
     // - (BOOL)isEqualToString:(NSString *)aString
-
-    // - (NSRange)rangeOfCharacterFromSet:(NSCharacterSet *)aSet
-    //
-    // - (NSRange)
-    //     rangeOfCharacterFromSet:(NSCharacterSet *)aSet
-    //     options:(StringCompareOptions)mask
-    //
-    // - (NSRange)
-    //     rangeOfCharacterFromSet:(NSCharacterSet *)aSet
-    //     options:(StringCompareOptions)mask
-    //     range:(NSRange)aRange
-
-    /// Finds and returns the range in the `String` of the first
-    /// character from a given character set found in a given range with
-    /// given options.
-    public func rangeOfCharacter(
-        from aSet: CharacterSet,
-        options mask: String.CompareOptions = [],
-        range aRange: Range<Index>? = nil
-        ) -> Range<Index>? {
-        return _optionalRange(
-            _ns.rangeOfCharacter(
-                from: aSet,
-                options: mask,
-                range: _toRelativeNSRange(
-                    aRange ?? startIndex..<endIndex
-                )
-            )
-        )
-    }
 
     // - (NSRange)rangeOfComposedCharacterSequenceAtIndex:(NSUInteger)anIndex
 

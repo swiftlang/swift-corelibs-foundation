@@ -558,17 +558,17 @@ extension NSString {
         
         precondition(searchRange.length <= len && searchRange.location <= len - searchRange.length, "Bounds Range {\(searchRange.location), \(searchRange.length)} out of bounds; string length \(len)")
         
-        var result = CFRange()
-        let res = withUnsafeMutablePointer(to: &result) { (rangep: UnsafeMutablePointer<CFRange>) -> Bool in
-            return CFStringFindCharacterFromSet(_cfObject, searchSet._cfObject, CFRange(searchRange), mask._cfValue(), rangep)
-        }
-        if res {
-            return NSRange(location: result.location, length: result.length)
-        } else {
+        // The range can start or end inside a grapheme cluster (the legacy Scanner methods do this), so convert it using the UTF-16 view and not Range(_:in:).
+        let string = _swiftObject
+        let utf16 = string.utf16
+        let lower = utf16.index(utf16.startIndex, offsetBy: searchRange.location)
+        let upper = utf16.index(lower, offsetBy: searchRange.length)
+        guard let found = string.rangeOfCharacter(from: searchSet, options: mask, range: lower..<upper) else {
             return NSRange(location: NSNotFound, length: 0)
         }
+        return NSRange(location: utf16.distance(from: utf16.startIndex, to: found.lowerBound), length: utf16.distance(from: found.lowerBound, to: found.upperBound))
     }
-    
+
     public func rangeOfComposedCharacterSequence(at index: Int) -> NSRange {
         let range = CFStringGetRangeOfCharacterClusterAtIndex(_cfObject, index, kCFStringComposedCharacterCluster)
         return NSRange(location: range.location, length: range.length)
@@ -1129,53 +1129,11 @@ extension NSString {
     }
     
     public func components(separatedBy separator: CharacterSet) -> [String] {
-        let len = length
-        var range = rangeOfCharacter(from: separator, options: [], range: NSRange(location: 0, length: len))
-        if range.length == 0 {
-            return [_swiftObject]
-        } else {
-            var array = [String]()
-            var srange = NSRange(location: 0, length: len)
-            while true {
-                let trange = NSRange(location: srange.location, length: range.location - srange.location)
-                array.append(substring(with: trange))
-                srange.location = range.location + range.length
-                srange.length = len - srange.location
-                range = rangeOfCharacter(from: separator, options: [], range: srange)
-                if range.length == 0 {
-                    break
-                }
-            }
-            array.append(substring(with: srange))
-            return array
-        }
+        _swiftObject.components(separatedBy: separator)
     }
     
     public func trimmingCharacters(in set: CharacterSet) -> String {
-        let len = length
-        var buf = _NSStringBuffer(string: self, start: 0, end: len)
-        while !buf.isAtEnd,
-            let character = UnicodeScalar(buf.currentCharacter),
-            set.contains(character) {
-                buf.advance()
-        }
-        
-        let startOfNonTrimmedRange = buf.location // This points at the first char not in the set
-        
-        if startOfNonTrimmedRange == len { // Note that this also covers the len == 0 case, which is important to do here before the len-1 in the next line.
-            return ""
-        } else if startOfNonTrimmedRange < len - 1 {
-            buf.location = len - 1
-            while let character = UnicodeScalar(buf.currentCharacter),
-                set.contains(character),
-                buf.location >= startOfNonTrimmedRange {
-                    buf.rewind()
-            }
-            let endOfNonTrimmedRange = buf.location
-            return substring(with: NSRange(location: startOfNonTrimmedRange, length: endOfNonTrimmedRange + 1 - startOfNonTrimmedRange))
-        } else {
-            return substring(with: NSRange(location: startOfNonTrimmedRange, length: 1))
-        }
+        _swiftObject.trimmingCharacters(in: set)
     }
     
     public func padding(toLength newLength: Int, withPad padString: String, startingAt padIndex: Int) -> String {
@@ -1315,20 +1273,19 @@ extension NSString {
     }
     
     public convenience init(format: String, arguments argList: CVaListPointer) {
-        let str = _NSCreateStringWithFormatAndArguments(format._cfObject, nil, argList)
-        self.init(str._swiftObject)
+        self.init(String(format: format, locale: nil, argumentPointer: argList))
     }
     
     public convenience init(format: String, locale: AnyObject?, arguments argList: CVaListPointer) {
-        let str = _NSCreateStringWithFormatAndArguments(format._cfObject, locale, argList)
-        self.init(str._swiftObject)
+        var _locale: Locale?
+        if let locale, let actualLocale = locale as? Locale {
+            _locale = actualLocale
+        }
+        self.init(String(format: format, locale: _locale, argumentPointer: argList))
     }
 
     public convenience init(format: NSString, _ args: CVarArg...) {
-        let str = withVaList(args) { (vaPtr) -> CFString? in
-            _NSCreateStringWithFormatAndArguments(format._cfObject, nil, vaPtr)
-        }!
-        self.init(str._swiftObject)
+        self.init(String(format: format._storage, arguments: args))
     }
     
     public convenience init?(data: Data, encoding: UInt) {
@@ -1464,43 +1421,7 @@ extension NSString {
     }
 }
 
-private func _NSCreateStringWithFormatAndArguments(_ format: CFString, _ locale: AnyObject?, _ arguments: CVaListPointer) -> CFString {
-    let formatOptions: CFDictionary?
-    if let loc = locale {
-        if type(of: loc) === NSLocale.self {
-            let cf = (loc as! NSLocale)._cfObject
-            formatOptions = unsafeBitCast(cf, to: CFDictionary.self)
-        } else if type(of: loc) === NSDictionary.self {
-            formatOptions = (loc as! NSDictionary)._cfObject
-        } else {
-            fatalError("locale parameter must be a NSLocale or a NSDictionary")
-        }
-    } else {
-        formatOptions = nil
-    }
-
-    return _CFStringCreateWithFormatAndArgumentsAux(kCFAllocatorSystemDefault, _NSCopyFormattingDescription, formatOptions, format, arguments)
-}
-
-private func _NSCopyFormattingDescription(_ object: UnsafeMutableRawPointer, _ formatOptions: UnsafeRawPointer) -> Unmanaged<CFString> {
-    let nsObject = Unmanaged<NSObject>.fromOpaque(UnsafeRawPointer(object)).takeUnretainedValue()
-    return Unmanaged.passRetained(_NSFormattingDescription(nsObject, locale: _NSFormattingLocale(formatOptions))._cfObject)
-}
-
-private func _NSFormattingLocale(_ formatOptions: UnsafeRawPointer) -> Locale? {
-    guard Int(bitPattern: formatOptions) != 0 else {
-        return nil
-    }
-
-    let cfObject = unsafeBitCast(formatOptions, to: CFTypeRef.self)
-    guard CFGetTypeID(cfObject) == CFLocaleGetTypeID() else {
-        return nil
-    }
-
-    return unsafeBitCast(cfObject, to: CFLocale.self)._swiftObject
-}
-
-private func _NSFormattingDescription(_ object: NSObject, locale: Locale?) -> String {
+func _NSFormattingDescription(_ object: NSObject, locale: Locale?) -> String {
     switch object {
     case let array as NSArray:
         return array.description(withLocale: locale)
@@ -1583,7 +1504,8 @@ open class NSMutableString : NSString {
     
     internal func _cfAppendCString(_ characters: UnsafePointer<Int8>, length: Int) {
         if type(of: self) == NSMutableString.self {
-            _storage.append(String(cString: characters))
+            // The bytes are not necessarily NUL-terminated, so only read `length` of them.
+            _storage.append(String(decoding: UnsafeRawBufferPointer(start: characters, count: length), as: UTF8.self))
         }
     }
 }
