@@ -191,6 +191,19 @@ const char *_CFProcessPath(void) {
         __CFprogname = __CFProcessPath;
     }
     return __CFProcessPath;
+#elif TARGET_OS_WASI && defined(__wasip3__)
+    wasip3_list_string_t args;
+    environment_get_arguments(&args);
+    char *argv0 = args.len > 0 && args.ptr[0].ptr ? strndup((const char *)args.ptr[0].ptr, args.ptr[0].len) : NULL;
+    wasip3_list_string_free(&args);
+    if (!argv0) {
+        __CFProcessPath = "";
+        __CFprogname = __CFProcessPath;
+        return __CFProcessPath;
+    }
+    _CFSetProgramNameFromPath(argv0);
+    free(argv0);
+    return __CFProcessPath;
 #elif TARGET_OS_WASI
     __wasi_errno_t err;
     size_t argc;
