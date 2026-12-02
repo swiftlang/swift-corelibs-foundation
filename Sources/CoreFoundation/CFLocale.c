@@ -59,8 +59,6 @@ uameasfmt_getUnitsForUsage( const char*     locale,
 
 CF_PRIVATE CFCalendarRef _CFCalendarCreateCoWWithIdentifier(CFStringRef identifier);
 
-CONST_STRING_DECL(kCFLocaleCurrentLocaleDidChangeNotification, "kCFLocaleCurrentLocaleDidChangeNotification")
-
 static const char * const kCalendarKeyword = "calendar";
 static const char * const kCollationKeyword = "collation";
 #define kMaxICUNameSize 1024
