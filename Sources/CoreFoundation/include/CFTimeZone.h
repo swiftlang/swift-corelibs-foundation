@@ -16,7 +16,6 @@
 #include "CFDate.h"
 #include "CFDictionary.h"
 #include "CFString.h"
-#include "CFNotificationCenter.h"
 #include "CFLocale.h"
 
 CF_IMPLICIT_BRIDGING_ENABLED
@@ -89,7 +88,7 @@ CF_EXPORT
 CFStringRef CFTimeZoneCopyLocalizedName(CFTimeZoneRef tz, CFTimeZoneNameStyle style, CFLocaleRef locale) API_AVAILABLE(macos(10.5), ios(2.0), watchos(2.0), tvos(9.0));
 
 CF_EXPORT
-const CFNotificationName kCFTimeZoneSystemTimeZoneDidChangeNotification API_AVAILABLE(macos(10.5), ios(2.0), watchos(2.0), tvos(9.0));
+const CFStringRef kCFTimeZoneSystemTimeZoneDidChangeNotification API_AVAILABLE(macos(10.5), ios(2.0), watchos(2.0), tvos(9.0));
 
 CF_EXTERN_C_END
 CF_IMPLICIT_BRIDGING_DISABLED
