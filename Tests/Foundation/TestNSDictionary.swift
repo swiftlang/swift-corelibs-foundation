@@ -7,6 +7,8 @@
 // See http://swift.org/CONTRIBUTORS.txt for the list of Swift project authors
 //
 
+import CoreFoundation
+
 class TestNSDictionary : XCTestCase {
     func test_BasicConstruction() {
         let dict = NSDictionary()
@@ -254,5 +256,24 @@ class TestNSDictionary : XCTestCase {
         XCTAssertEqual(dictionary["c" as NSString] as? String, "h")
         dictionary[3 as NSNumber] = "k"
         XCTAssertEqual(dictionary[3 as NSNumber] as? String, "k")
+    }
+
+    // CF calls on a dictionary created in Swift are dispatched to the Swift implementation
+    func test_CFDictionaryFunctionsOnSwiftDictionary() {
+        let dict = NSDictionary(dictionary: ["a": "x", "b": "y", "c": "x"])
+        let cf = unsafeBitCast(dict, to: CFDictionary.self)
+        let a = NSString(string: "a")
+        let x = NSString(string: "x")
+        let missing = NSString(string: "missing")
+
+        // Used to call a bridge entry that was never set, crashing on a NULL function pointer
+        var value: UnsafeRawPointer? = nil
+        XCTAssertTrue(CFDictionaryGetValueIfPresent(cf, Unmanaged.passUnretained(a).toOpaque(), &value))
+        XCTAssertEqual(value.map { Unmanaged<NSString>.fromOpaque($0).takeUnretainedValue() }, x)
+        XCTAssertFalse(CFDictionaryGetValueIfPresent(cf, Unmanaged.passUnretained(missing).toOpaque(), &value))
+
+        // Used to return the dictionary's size for any value
+        XCTAssertEqual(CFDictionaryGetCountOfValue(cf, Unmanaged.passUnretained(missing).toOpaque()), 0)
+        XCTAssertGreaterThan(CFDictionaryGetCountOfValue(cf, Unmanaged.passUnretained(x).toOpaque()), 0)
     }
 }
