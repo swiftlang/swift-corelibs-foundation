@@ -566,7 +566,7 @@ static Boolean __CFParseTimeZoneData(CFAllocatorRef allocator, CFDataRef data, C
 	    break;
 	}
 	abbridx = (uint8_t)*(ttisp + 6 * type + 5);
-	if (charcnt < abbridx) {
+	if (charcnt <= abbridx || charp[charcnt - 1] != '\0') {
 	    result = false;
 	    break;
 	}
