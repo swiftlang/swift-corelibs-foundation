@@ -445,15 +445,12 @@ static bool _CFGetPathFromFileDescriptor(int fd, char *path) {
         return false;
     }
 
-    ssize_t size = readlink(procfs, path, PATH_MAX);
-    if (size != -1) {
+    ssize_t size = readlink(procfs, path, PATH_MAX - 1);
+    if (size == -1) {
         return false;
     }
 
-    if (size < PATH_MAX - 1) {
-        path[size + 1] = 0;
-    }
-
+    path[size] = 0;
     return true;
 }
 
