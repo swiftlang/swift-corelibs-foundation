@@ -463,10 +463,6 @@ CF_INLINE CFMutableStringRef CFStringCreateMutableWithAppendBuffer(CFStringAppen
 
 #endif /* CF_INLINE */
 
-#if TARGET_OS_WIN32
-CF_EXPORT CFMutableStringRef _CFCreateApplicationRepositoryPath(CFAllocatorRef alloc, int nFolder);
-#endif
-
 #if DEPLOYMENT_RUNTIME_SWIFT
 #else
 CF_EXPORT CFTypeRef _CFTryRetain(CFTypeRef cf);
@@ -494,10 +490,6 @@ CF_EXPORT
 Boolean CFLocaleGetLanguageRegionEncodingForLocaleIdentifier(CFStringRef localeIdentifier, LangCode *langCode, RegionCode *regCode, ScriptCode *scriptCode, CFStringEncoding *stringEncoding);
 
 CF_EXPORT void _CFCalendarResetCurrent(void);
-
-#if TARGET_OS_WIN32
-CF_EXPORT CFMutableStringRef _CFCreateApplicationRepositoryPath(CFAllocatorRef alloc, int nFolder);
-#endif
 
 
 #if (TARGET_OS_MAC && !(TARGET_OS_IPHONE || TARGET_OS_LINUX)) || TARGET_OS_IPHONE

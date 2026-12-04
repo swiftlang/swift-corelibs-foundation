@@ -1338,37 +1338,6 @@ CF_PRIVATE void __CFStringCleanup(void);
 CF_PRIVATE void __CFSocketCleanup(void);
 CF_PRIVATE void __CFStreamCleanup(void);
 
-static CFBundleRef RegisterCoreFoundationBundle(void) {
-    wchar_t path[MAX_PATH+1];
-    path[0] = path[1] = 0;
-    DWORD wResult;
-    CFIndex idx;
-
-    HMODULE ourModule = NULL;
-    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                       (LPCWSTR)&RegisterCoreFoundationBundle, &ourModule);
-    CFAssert(ourModule, __kCFLogAssertion, "GetModuleHandleExW failed");
-
-    wResult = GetModuleFileNameW(ourModule, path, MAX_PATH+1);
-    CFAssert1(wResult > 0, __kCFLogAssertion, "GetModuleFileName failed: %d", GetLastError());
-    CFAssert1(wResult < MAX_PATH+1, __kCFLogAssertion, "GetModuleFileName result truncated: %s", path);
-
-    // strip off last component, the DLL name
-    PathCchRemoveFileSpec(path, wResult);
-
-    CFStringRef fsPath = CFStringCreateWithCharacters(kCFAllocatorSystemDefault, (UniChar*)path, wcslen(path));
-    CFURLRef dllURL = CFURLCreateWithFileSystemPath(kCFAllocatorSystemDefault, fsPath, kCFURLWindowsPathStyle, TRUE);
-    CFURLRef bundleURL = CFURLCreateCopyAppendingPathComponent(kCFAllocatorSystemDefault, dllURL, CFSTR("CoreFoundation.resources"), TRUE);
-    CFRelease(fsPath);
-    CFRelease(dllURL);
-
-    // this registers us so subsequent calls to CFBundleGetBundleWithIdentifier will succeed
-    CFBundleRef bundle = CFBundleCreate(kCFAllocatorSystemDefault, bundleURL);
-    CFRelease(bundleURL);
-
-    return bundle;
-}
-
 
 #define DLL_PROCESS_ATTACH   1
 #define DLL_THREAD_ATTACH    2
@@ -1379,17 +1348,13 @@ static CFBundleRef RegisterCoreFoundationBundle(void) {
 static void __CFWindowsExecutableInitializer(void) __attribute__ ((constructor)) __attribute__ ((used));
 
 void __CFWindowsExecutableInitializer(void) {
-    static CFBundleRef cfBundle = NULL;
     __CFInitialize();
-    cfBundle = RegisterCoreFoundationBundle();
 }
 #endif
 
 int DllMain( HINSTANCE hInstance, DWORD dwReason, LPVOID pReserved ) {
-    static CFBundleRef cfBundle = NULL;
     if (dwReason == DLL_PROCESS_ATTACH) {
 	__CFInitialize();
-        cfBundle = RegisterCoreFoundationBundle();
     } else if (dwReason == DLL_PROCESS_DETACH && pReserved == 0) {
         // Only cleanup if we are being unloaded dynamically (pReserved == 0) <rdar://problem/7480873>
         __CFStreamCleanup();
@@ -1401,7 +1366,6 @@ int DllMain( HINSTANCE hInstance, DWORD dwReason, LPVOID pReserved ) {
 #endif
 
 	// do these last
-	if (cfBundle) CFRelease(cfBundle);
         __CFStringCleanup();
     }
     return TRUE;

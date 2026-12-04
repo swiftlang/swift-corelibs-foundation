@@ -247,14 +247,7 @@ CFStringRef _CFErrorCreateLocalizedDescription(CFErrorRef err) {
         if (failure) {
             CFStringRef reason = _CFErrorCopyUserInfoKey(err, kCFErrorLocalizedFailureReasonKey);    // This can come from userInfo or callback
             if (reason) {
-                CFStringRef const backstopComboString = CFSTR("%@ %@");
-                CFStringRef comboString = NULL;
-#if TARGET_OS_MAC || TARGET_OS_WIN32
-                CFBundleRef cfBundle = CFBundleGetBundleWithIdentifier(CFSTR("com.apple.CoreFoundation"));
-                if (cfBundle) comboString = CFCopyLocalizedStringFromTableInBundle(CFSTR("%@ %@"), CFSTR("Error"), cfBundle, "Used for presenting the 'what failed' and 'why it failed' sections of an error message, where each one is one or more complete sentences. The first %@ corresponds to the 'what failed' (For instance 'The file could not be saved.') and the second one 'why it failed' (For instance 'The volume is out of space.')");
-#endif
-                CFStringRef result = CFStringCreateWithFormat(kCFAllocatorSystemDefault, NULL, comboString ?: backstopComboString, failure, reason);
-                if (comboString) CFRelease(comboString);
+                CFStringRef result = CFStringCreateWithFormat(kCFAllocatorSystemDefault, NULL, CFSTR("%@ %@"), failure, reason);
                 CFRelease(failure);
                 CFRelease(reason);
                 return result;
@@ -264,12 +257,7 @@ CFStringRef _CFErrorCreateLocalizedDescription(CFErrorRef err) {
         }
     }
     
-#if TARGET_OS_MAC || TARGET_OS_WIN32
-    // Cache the CF bundle since we will be using it for localized strings. Note that for platforms without bundle support we also go this non-localized route.
-    CFBundleRef cfBundle = CFBundleGetBundleWithIdentifier(CFSTR("com.apple.CoreFoundation"));
-    if (!cfBundle) {	// This should be rare, but has been observed in the wild, due to running out of file descriptors. Normally we might not go to such extremes, but since we want to be able to present reasonable errors even in the case of errors such as running out of file descriptors, why not. This is CFError after all. !!! Be sure to have the same logic here as below for going through various options for fetching the strings.
-#endif
-    	CFStringRef result = NULL, reasonOrDesc;
+    CFStringRef result = NULL, reasonOrDesc;
 
 	if ((reasonOrDesc = _CFErrorCopyUserInfoKey(err, kCFErrorLocalizedFailureReasonKey))) {	    // First look for kCFErrorLocalizedFailureReasonKey
 	    result = CFStringCreateWithFormat(kCFAllocatorSystemDefault, NULL, CFSTR("The operation couldn\\U2019t be completed. %@"), reasonOrDesc);
@@ -280,36 +268,6 @@ CFStringRef _CFErrorCreateLocalizedDescription(CFErrorRef err) {
 	}
 	if (reasonOrDesc) CFRelease(reasonOrDesc);
 	return result;
-#if TARGET_OS_MAC || TARGET_OS_WIN32
-    }
-    
-    // Then look for kCFErrorLocalizedFailureReasonKey; if there, create a full sentence from that.
-    CFStringRef reason = _CFErrorCopyUserInfoKey(err, kCFErrorLocalizedFailureReasonKey);
-    if (reason) {
-	CFStringRef operationFailedStr = CFCopyLocalizedStringFromTableInBundle(CFSTR("The operation couldn\\U2019t be completed. %@"), CFSTR("Error"), cfBundle, "A generic error string indicating there was a problem. The %@ will be replaced by a second sentence which indicates why the operation failed.");
-        CFStringRef result = CFStringCreateWithFormat(kCFAllocatorSystemDefault, NULL, operationFailedStr, reason);
-	CFRelease(operationFailedStr);
-        CFRelease(reason);
-	return result;
-    }
-
-    // Otherwise, generate a semi-user presentable string from the domain, code, and if available, the presumably non-localized kCFErrorDescriptionKey.
-    CFStringRef result;
-    CFStringRef desc = _CFErrorCopyUserInfoKey(err, kCFErrorDescriptionKey);
-    CFStringRef localizedDomain = CFCopyLocalizedStringFromTableInBundle(CFErrorGetDomain(err), CFSTR("Error"), cfBundle, "These are localized in the comment above");
-    if (desc) {     // We have kCFErrorDescriptionKey, so include that with the error domain and code
-	CFStringRef operationFailedStr = CFCopyLocalizedStringFromTableInBundle(CFSTR("The operation couldn\\U2019t be completed. (%@ error %ld - %@)"), CFSTR("Error"), cfBundle, "A generic error string indicating there was a problem, followed by a parenthetical sentence which indicates error domain, code, and a description when there is no other way to present an error to the user. The first %@ indicates the error domain, %ld indicates the error code, and the second %@ indicates the description; so this might become '(Mach error 42 - Server error.)' for instance.");
-	result = CFStringCreateWithFormat(kCFAllocatorSystemDefault, NULL, operationFailedStr, localizedDomain, (long)CFErrorGetCode(err), desc);
-	CFRelease(operationFailedStr);
-        CFRelease(desc);
-    } else {        // We don't have kCFErrorDescriptionKey, so just use error domain and code
-	CFStringRef operationFailedStr = CFCopyLocalizedStringFromTableInBundle(CFSTR("The operation couldn\\U2019t be completed. (%@ error %ld.)"), CFSTR("Error"), cfBundle, "A generic error string indicating there was a problem, followed by a parenthetical sentence which indicates error domain and code when there is no other way to present an error to the user. The %@ indicates the error domain while %ld indicates the error code; so this might become '(Mach error 42.)' for instance.");
-	result = CFStringCreateWithFormat(kCFAllocatorSystemDefault, NULL, operationFailedStr, localizedDomain, (long)CFErrorGetCode(err));
-	CFRelease(operationFailedStr);
-    }
-    CFRelease(localizedDomain);
-    return result;
-#endif
 }
 
 /* The real guts of the failure reason creation functionality. This function can take a CF or NSError. It's called by NSError for the localizedFailureReason computation.
