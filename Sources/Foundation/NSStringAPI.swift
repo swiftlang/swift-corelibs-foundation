@@ -159,7 +159,7 @@ extension String {
     /// byte that isn't part of a valid UTF-8 sequence, and replaces it with
     /// U+FFFD.
     @_alwaysEmitIntoClient
-    @available(*, deprecated, message: "Use String(validating: array, as: UTF8.self) instead, after truncating the null termination.")
+    @available(*, deprecated, message: "Use String(validating: bytes, as: UTF8.self) instead, after truncating the null termination.")
     public init?(utf8String bytes: [CChar]) {
         guard let nullPosition = bytes.firstIndex(of: 0) else {
             fatalError(
