@@ -2215,8 +2215,9 @@ static Boolean __CFRunLoopDoSources0(CFRunLoopRef rl, CFRunLoopModeRef rlm, Bool
             for (CFIndex idx = 0; idx < cnt; idx++) {
                 CFRunLoopSourceRef rls = (CFRunLoopSourceRef)CFArrayGetValueAtIndex((CFArrayRef)sources, idx);
                 
-                sourceHandled = __CFRunLoopDoSource0(rl, rls);
-                
+                // Don't let a later source that wasn't handled hide one that was
+                sourceHandled = __CFRunLoopDoSource0(rl, rls) || sourceHandled;
+
                 if (stopAfterHandle && sourceHandled) {
                     break;
                 }
@@ -3433,6 +3434,9 @@ SInt32 CFRunLoopRunSpecific(CFRunLoopRef rl, CFStringRef modeName, CFTimeInterva
     if (__CFRunLoopIsDeallocating(rl)) return kCFRunLoopRunFinished;
     __CFRunLoopLock(rl);
     CFRunLoopModeRef currentMode = __CFRunLoopCopyMode(rl, modeName, false);
+    if (currentMode) {
+        __CFRunLoopModeLock(currentMode);
+    }
     if (NULL == currentMode || __CFRunLoopModeIsEmpty(rl, currentMode, rl->_currentMode)) {
 	if (currentMode) {
             __CFRunLoopModeUnlock(currentMode);
@@ -3441,7 +3445,6 @@ SInt32 CFRunLoopRunSpecific(CFRunLoopRef rl, CFStringRef modeName, CFTimeInterva
 	__CFRunLoopUnlock(rl);
 	return kCFRunLoopRunFinished;
     }
-    __CFRunLoopModeLock(currentMode);
     volatile _per_run_data *previousPerRun = __CFRunLoopPushPerRunData(rl);
     CFRunLoopModeRef previousMode = rl->_currentMode;
     rl->_currentMode = currentMode;
@@ -4738,6 +4741,9 @@ void CFRunLoopTimerSetNextFireDate(CFRunLoopTimerRef rlt, CFAbsoluteTime fireDat
         for (CFIndex idx = 0; idx < cnt; idx++) {
 	    CFStringRef name = (CFStringRef)modes[idx];
             modes[idx] = __CFRunLoopCopyMode(rl, name, false);
+            if (modes[idx]) {
+                __CFRunLoopModeLock((CFRunLoopModeRef)modes[idx]);
+            }
 	    CFRelease(name);
         }
         __CFLock(&rl->_timerTSRLock);
