@@ -621,6 +621,10 @@ class TestFileHandle : XCTestCase {
 #if os(Windows)
         let fh = try XCTUnwrap(FileHandle(forWritingAtPath: "CON"))
 #else
+        // Under `adb shell`, /dev/stdout can't be opened for writing.
+        let fd = open("/dev/stdout", O_WRONLY)
+        try XCTSkipIf(fd == -1, "/dev/stdout can't be opened for writing")
+        close(fd)
         let fh = try XCTUnwrap(FileHandle(forWritingAtPath: "/dev/stdout"))
 #endif
         XCTAssertNoThrow(try fh.synchronize())
