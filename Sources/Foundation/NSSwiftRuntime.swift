@@ -295,6 +295,8 @@ internal func __CFInitializeSwift() {
     __CFSwiftBridge.NSURL.setTemporaryResourceValueForKey = _CFSwiftSetTemporaryResourceValueForKey
     __CFSwiftBridge.NSURL.resourceIsReachable = _CFSwiftURLResourceIsReachable
 #endif
+
+    __CFSwiftBridge.NSBundle.copyMainBundleIdentifier = _CFSwiftBundleCopyMainBundleIdentifier
 }
 
 public func === (lhs: AnyClass, rhs: AnyClass) -> Bool {

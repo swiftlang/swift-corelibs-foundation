@@ -248,6 +248,12 @@ struct _NSURLBridge {
     Boolean (*_Nonnull resourceIsReachable)(CFTypeRef url, CFErrorRef *error);
 };
 
+// Bundle is implemented in Swift, so CoreFoundation asks Foundation about the main bundle.
+struct _NSBundleBridge {
+    // Returns the identifier of the main bundle, retained, or NULL if it has none. NULL until Foundation sets it.
+    CFStringRef _Nullable (*_Nullable copyMainBundleIdentifier)(void);
+};
+
 struct _CFSwiftBridge {
     struct _NSObjectBridge NSObject;
     struct _NSArrayBridge NSArray;
@@ -264,6 +270,7 @@ struct _CFSwiftBridge {
     struct _NSNumberBridge NSNumber;
     struct _NSDataBridge NSData;
     struct _NSURLBridge NSURL;
+    struct _NSBundleBridge NSBundle;
 };
 
 struct _NSCFXMLBridgeStrong {
