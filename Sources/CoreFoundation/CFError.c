@@ -486,7 +486,7 @@ CFStringRef CFErrorCopyRecoverySuggestion(CFErrorRef err) {
 static CFMutableDictionaryRef _CFErrorCallBackTable = NULL;
 
 
-/* Built-in callback for POSIX domain. Note that we will pick up localizations from ErrnoErrors.strings in /System/Library/CoreServices/CoreTypes.bundle, if the file happens to be there.
+/* Built-in callback for POSIX domain. The description and the failure reason are the strerror() text, which is not localized.
 */
 static CFTypeRef _CFErrorPOSIXCallBack(CFErrorRef err, CFStringRef key) CF_RETURNS_RETAINED {
     if (!CFEqual(key, kCFErrorDescriptionKey) && !CFEqual(key, kCFErrorLocalizedFailureReasonKey)) return NULL;
@@ -497,41 +497,6 @@ static CFTypeRef _CFErrorPOSIXCallBack(CFErrorRef err, CFStringRef key) CF_RETUR
     if (!errStr) return NULL;
     if (CFEqual(key, kCFErrorDescriptionKey)) return errStr;	// If all we wanted was the non-localized description, we're done
     
-#if TARGET_OS_MAC
-    // We need a kCFErrorLocalizedFailureReasonKey, so look up a possible localization for the error message
-    // Look for the bundle in /System/Library/CoreServices/CoreTypes.bundle
-    CFArrayRef paths = CFCopySearchPathForDirectoriesInDomains(kCFLibraryDirectory, kCFSystemDomainMask, false);
-    if (paths) {
-	if (CFArrayGetCount(paths) > 0) {
-            CFStringRef fileSystemPath = CFURLCopyFileSystemPath((CFURLRef)CFArrayGetValueAtIndex(paths, 0), kCFURLPOSIXPathStyle);
-            if (fileSystemPath) {
-                CFStringRef path = CFStringCreateWithFormat(kCFAllocatorSystemDefault, NULL, CFSTR("%@/CoreServices/CoreTypes.bundle"), fileSystemPath);
-                CFURLRef url = CFURLCreateWithFileSystemPath(kCFAllocatorSystemDefault, path, kCFURLPOSIXPathStyle, false /* not a directory */);
-                CFRelease(fileSystemPath);
-                if (url) {
-                    CFBundleRef bundle = CFBundleCreate(kCFAllocatorSystemDefault, url);
-                    if (bundle) {
-                        // We only want to return a result if there was a localization
-                        CFStringRef notFoundPlaceholder = CFSTR("%%NOTFOUND%%");
-                        CFStringRef localizedErrStr = CFBundleCopyLocalizedString(bundle, errStr, notFoundPlaceholder, CFSTR("ErrnoErrors"));
-                        if (localizedErrStr == notFoundPlaceholder) {
-                            CFRelease(localizedErrStr);
-                            CFRelease(errStr);
-                            errStr = NULL;
-                        } else {
-                            CFRelease(errStr);
-                            errStr = localizedErrStr;
-                        }
-                        CFRelease(bundle);
-                    }
-                    CFRelease(url);
-                }
-                CFRelease(path);
-            }
-	}
-	CFRelease(paths);
-    }
-#endif
     
     return errStr;
 }

@@ -260,30 +260,6 @@ static CFStringRef copySystemVersionPath(CFStringRef suffix) {
 #endif
 }
 
-// Looks for localized version of "nonLocalized" in the SystemVersion bundle
-// If not found, and returnNonLocalizedFlag == true, will return the non localized string (retained of course), otherwise NULL
-// If bundlePtr != NULL, will use *bundlePtr and will return the bundle in there; otherwise bundle is created and released
-#if TARGET_OS_MAC
-static CFStringRef _CFCopyLocalizedVersionKey(CFBundleRef *bundlePtr, CFStringRef nonLocalized) {
-    CFStringRef localized = NULL;
-    CFBundleRef locBundle = bundlePtr ? *bundlePtr : NULL;
-    if (!locBundle) {
-        CFStringRef path = copySystemVersionPath(CFSTR("/System/Library/CoreServices/SystemVersion.bundle"));
-        CFURLRef url = CFURLCreateWithFileSystemPath(kCFAllocatorSystemDefault, path, kCFURLPOSIXPathStyle, false);
-        CFRelease(path);
-        if (url) {
-            locBundle = CFBundleCreate(kCFAllocatorSystemDefault, url);
-            CFRelease(url);
-        }
-    }
-    if (locBundle) {
-	localized = CFBundleCopyLocalizedString(locBundle, nonLocalized, nonLocalized, CFSTR("SystemVersion"));
-	if (bundlePtr) *bundlePtr = locBundle; else CFRelease(locBundle);
-    }
-    return localized ? localized : (CFStringRef)CFRetain(nonLocalized);
-}
-#endif
-
 #if TARGET_OS_WIN32
 static BOOL _CFGetWindowsSystemVersion(OSVERSIONINFOEX *osvi) {
     ZeroMemory(osvi, sizeof(OSVERSIONINFOEX));
@@ -310,12 +286,10 @@ static CFDictionaryRef _CFCopyVersionDictionary(CFStringRef path) {
     if (url) CFRelease(url);
 
     if (plist) {
-	CFBundleRef locBundle = NULL;
 	CFStringRef fullVersion, vers, versExtra, build;
-	CFStringRef versionString = _CFCopyLocalizedVersionKey(&locBundle, _kCFSystemVersionProductVersionStringKey);
-	CFStringRef buildString = _CFCopyLocalizedVersionKey(&locBundle, _kCFSystemVersionBuildStringKey);
-	CFStringRef fullVersionString = _CFCopyLocalizedVersionKey(&locBundle, CFSTR("FullVersionString"));
-	if (locBundle) CFRelease(locBundle);
+	CFStringRef versionString = (CFStringRef)CFRetain(_kCFSystemVersionProductVersionStringKey);
+	CFStringRef buildString = (CFStringRef)CFRetain(_kCFSystemVersionBuildStringKey);
+	CFStringRef fullVersionString = (CFStringRef)CFRetain(CFSTR("FullVersionString"));
 
         // Now build the full version string
         if (CFEqual(fullVersionString, CFSTR("FullVersionString"))) {
@@ -1030,7 +1004,7 @@ static void __CFLogCStringLegacy(int32_t lev, const char *message, size_t length
     uid_t euid;
     __CFGetUGIDs(&euid, NULL);
     asprintf(&uid, "%d", euid);
-    aslclient asl = asl_open(NULL, (__CFBundleMainID && __CFBundleMainID[0]) ? __CFBundleMainID : "com.apple.console", ASL_OPT_NO_DELAY);
+    aslclient asl = asl_open(NULL, "com.apple.console", ASL_OPT_NO_DELAY);
     aslmsg msg = asl_new(ASL_TYPE_MSG);
     asl_set(msg, "CFLog Local Time", time); // not to be documented, not public API
     asl_set(msg, "CFLog Thread", thread);   // not to be documented, not public API
