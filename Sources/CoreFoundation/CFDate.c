@@ -569,8 +569,15 @@ SInt32 CFAbsoluteTimeGetWeekOfYear(CFAbsoluteTime at, CFTimeZoneRef tz) {
     int64_t dow0101 = __CFDoubleModToInt(absolute0101, 7) + 1;
     /* First three and last three days of a year can end up in a week of a different year */
     if (1 == month && day < 4) {
-	if ((day < 4 && 5 == dow0101) || (day < 3 && 6 == dow0101) || (day < 2 && 7 == dow0101)) {
+	// These days belong to the last ISO week of the previous year, which is week 53 only if that year began on a Thursday (or on a Wednesday in a leap year)
+	if (day < 4 && 5 == dow0101) {
 	    return 53;
+	}
+	if (day < 3 && 6 == dow0101) {
+	    return isleap(year - 1) ? 53 : 52;
+	}
+	if (day < 2 && 7 == dow0101) {
+	    return 52;
 	}
     }
     if (12 == month && 28 < day) {
