@@ -1105,8 +1105,10 @@ CF_PRIVATE void _CFLogSimple(int32_t lev, char *format, ...) {
     va_list args;
     va_start(args, format);
     char formattedMessage[1024];
-    int length = vsnprintf(formattedMessage, 1024, format, args);
+    int length = vsnprintf(formattedMessage, sizeof(formattedMessage), format, args);
     if (length > 0) {
+        // vsnprintf returns the untruncated length; clamp to what was actually written
+        if (length >= (int)sizeof(formattedMessage)) length = (int)sizeof(formattedMessage) - 1;
         __CFLogCStringLegacy(lev, formattedMessage, length, 0);
     }
     va_end(args);
