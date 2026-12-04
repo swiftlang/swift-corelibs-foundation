@@ -250,15 +250,7 @@ CF_PRIVATE Boolean _CFBundleSupportedProductName(CFStringRef fileName, CFRange s
 }
 
 static Boolean _isBlacklistedKey(CFStringRef keyName) {
-#if __CONSTANT_STRINGS__
-#define _CFBundleNumberOfBlacklistedInfoDictionaryKeys 2
-    static const CFStringRef _CFBundleBlacklistedInfoDictionaryKeys[_CFBundleNumberOfBlacklistedInfoDictionaryKeys] = { CFSTR("CFBundleExecutable"), CFSTR("CFBundleIdentifier") };
-    
-    for (CFIndex idx = 0; idx < _CFBundleNumberOfBlacklistedInfoDictionaryKeys; idx++) {
-        if (CFEqual(keyName, _CFBundleBlacklistedInfoDictionaryKeys[idx])) return true;
-    }
-#endif
-    return false;
+    return CFEqual(keyName, CFSTR("CFBundleExecutable")) || CFEqual(keyName, CFSTR("CFBundleIdentifier"));
 }
 
 static Boolean _isPlatformAndProductKey(CFStringRef fullKey, Boolean const useFallbackKey, CFStringRef *outBaseKey, CFStringRef *outPlatformSuffix, CFStringRef *outProductSuffix) {
