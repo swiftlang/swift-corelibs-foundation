@@ -139,6 +139,7 @@ extension String {
 
     /// Creates a string by copying the data from a given
     /// null-terminated C array of UTF8-encoded bytes.
+    @available(*, deprecated, renamed: "String.init(validatingCString:)")
     public init?(utf8String bytes: UnsafePointer<CChar>) {
         if let str = String(validatingCString: bytes) {
             self = str
@@ -153,7 +154,12 @@ extension String {
 
     /// Creates a string by copying the data from a given
     /// null-terminated array of UTF8-encoded bytes.
+    ///
+    /// Unlike `String(validating:as:)`, this initializer accepts an `0xA9`
+    /// byte that isn't part of a valid UTF-8 sequence, and replaces it with
+    /// U+FFFD.
     @_alwaysEmitIntoClient
+    @available(*, deprecated, message: "Use String(validating: bytes, as: UTF8.self) instead, after truncating the null termination.")
     public init?(utf8String bytes: [CChar]) {
         guard let nullPosition = bytes.firstIndex(of: 0) else {
             fatalError(
