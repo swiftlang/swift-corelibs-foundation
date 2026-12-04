@@ -223,10 +223,6 @@ _CFClassTables __CFRuntimeClassTables __attribute__((aligned)) = {
     [_kCFRuntimeIDCFXMLNode] = &__CFXMLNodeClass,
 #endif // TARGET_OS_OSX
     
-    [_kCFRuntimeIDCFBundle] = &__CFBundleClass,
-    [_kCFRuntimeIDCFPFactory] = &__CFPFactoryClass,
-    [_kCFRuntimeIDCFPlugInInstance] = &__CFPlugInInstanceClass,
-
     [_kCFRuntimeIDCFPreferencesDomain] = &__CFPreferencesDomainClass,
 
 #if TARGET_OS_MAC
@@ -1008,7 +1004,6 @@ CFAllocatorRef CFGetAllocator(CFTypeRef cf) {
 extern CFTypeID CFBinaryHeapGetTypeID(void);
 extern CFTypeID CFBitVectorGetTypeID(void);
 extern CFTypeID CFTreeGetTypeID(void);
-extern CFTypeID CFPlugInInstanceGetTypeID(void);
 extern CFTypeID CFStringTokenizerGetTypeID(void);
 #if TARGET_OS_LINUX || TARGET_OS_BSD || (TARGET_OS_OSX && !DEPLOYMENT_RUNTIME_OBJC)
 CF_PRIVATE void __CFTSDInitialize(void);
@@ -1087,7 +1082,6 @@ static struct {
     {"CFProcessPath", NULL},
     {"CFNETWORK_LIBRARY_PATH", NULL},
     {"CFUUIDVersionNumber", NULL},
-    {"CFBundleDisableStringsSharing", NULL},
     {"CF_CHARSET_PATH", NULL},
     {"__CF_USER_TEXT_ENCODING", NULL},
     {"APPLE_FRAMEWORKS_ROOT", NULL},
@@ -1161,7 +1155,6 @@ static void __CFInitialize(void) __attribute__ ((constructor));
 CF_EXPORT
 #endif
 
-CF_PRIVATE os_unfair_recursive_lock CFPlugInGlobalDataLock;
 
 #if __HAS_DISPATCH__ && !TARGET_OS_MAC
 DISPATCH_EXPORT void libdispatch_init();
@@ -1178,7 +1171,6 @@ void __CFInitialize(void) {
 #endif
 
     // This is a no-op on Darwin, but is needed on Linux and Windows.
-    _CFPerformDynamicInitOfOSRecursiveLock(&CFPlugInGlobalDataLock);
 
 #if TARGET_OS_WIN32
         if (!pthread_main_np()) HALT;   // CoreFoundation must be initialized on the main thread

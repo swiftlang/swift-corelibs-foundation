@@ -20,7 +20,6 @@
 #include "CFInternal.h"
 #include "CFRuntime_Internal.h"
 #include "CFPreferences.h"
-#include "CFBundle_Internal.h"
 #include "CFLocaleInternal.h"
 #include <stdatomic.h>
 #if TARGET_OS_MAC || TARGET_OS_WIN32 || TARGET_OS_LINUX || TARGET_OS_BSD || TARGET_OS_WASI

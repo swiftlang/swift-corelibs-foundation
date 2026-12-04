@@ -15,7 +15,6 @@
 #endif
 #include "CFPropertyList.h"
 #if TARGET_OS_MAC || TARGET_OS_WIN32
-#include "CFBundle.h"
 #endif
 #include "CFNumber.h"
 #include "CFPriv.h"

@@ -19,11 +19,9 @@
 #include "CFInternal.h"
 #include "CFConstantKeys.h"
 #if !TARGET_OS_WASI
-#include "CFBundle_Internal.h"
 #endif
 #include "CFPriv.h"
 #if TARGET_OS_MAC || TARGET_OS_WIN32
-#include "CFBundle.h"
 #endif
 #include "CFURLAccess.h"
 #if !TARGET_OS_WASI
