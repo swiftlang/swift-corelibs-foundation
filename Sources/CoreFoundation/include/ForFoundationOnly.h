@@ -78,31 +78,6 @@ _CF_EXPORT_SCOPE_END
 
 #define NSISARGTYPE void * _Nullable
 
-#pragma mark - CFBundle
-
-#include "CFBundlePriv.h"
-
-#define _CFBundleDefaultStringTableName CFSTR("Localizable")
-
-_CF_EXPORT_SCOPE_BEGIN
-
-CF_EXPORT const CFStringRef _kCFBundleExecutablePathKey;
-CF_EXPORT const CFStringRef _kCFBundleInfoPlistURLKey;
-CF_EXPORT const CFStringRef _kCFBundleRawInfoPlistURLKey;
-CF_EXPORT const CFStringRef _kCFBundleNumericVersionKey;
-CF_EXPORT const CFStringRef _kCFBundleResourcesFileMappedKey;
-CF_EXPORT const CFStringRef _kCFBundleAllowMixedLocalizationsKey;
-CF_EXPORT const CFStringRef _kCFBundlePrincipalClassKey;
-
-#if __BLOCKS__
-CF_EXPORT CFTypeRef _Nullable _CFBundleCopyFindResources(CFBundleRef _Nullable bundle, CFURLRef _Nullable bundleURL, CFArrayRef _Nullable _unused_pass_null_, CFStringRef _Nullable resourceName, CFStringRef _Nullable resourceType, CFStringRef _Nullable subPath, CFStringRef _Nullable lproj, Boolean returnArray, Boolean localized, Boolean (^_Nullable predicate)(CFStringRef filename, Boolean *_Nullable stop));
-#endif
-
-CF_EXPORT Boolean _CFBundleLoadExecutableAndReturnError(CFBundleRef bundle, Boolean forceGlobal, CFErrorRef _Nullable *_Nullable error);
-CF_EXPORT CFErrorRef _CFBundleCreateError(CFAllocatorRef _Nullable allocator, CFBundleRef bundle, CFIndex code);
-
-_CF_EXPORT_SCOPE_END
-
 #pragma mark - CFUUID
 
 _CF_EXPORT_SCOPE_BEGIN

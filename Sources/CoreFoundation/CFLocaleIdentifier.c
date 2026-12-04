@@ -94,7 +94,7 @@ typedef struct SpecialCaseUpdates SpecialCaseUpdates;
 static const char * const regionCodeToLocaleString[] = {
 // map RegionCode (array index) to canonical locale string
 //
-//  canon. string      region code;             language code;      [comment]       [   # __CFBundleLocaleAbbreviationsArray
+//  canon. string      region code;             language code;      [comment]       [   # locale abbreviations
 //  --------           ------------             ------------------  ------------        --------     string, if different ]
     "en_US",        //   0 verUS;                 0 langEnglish;
     "fr_FR",        //   1 verFrance;             1 langFrench;
@@ -213,7 +213,7 @@ enum {
 static const char * const langCodeToLocaleString[] = {
 // map LangCode (array index) to canonical locale string
 //
-//  canon. string   language code;                  [ comment]  [   # __CFBundleLanguageAbbreviationsArray
+//  canon. string   language code;                  [ comment]  [   # language abbreviations
 //  --------        --------------                  ----------      --------    string, if different ]
     "en",       //   0 langEnglish;
     "fr",       //   1 langFrench;
@@ -349,138 +349,138 @@ static const KeyStringToResultString oldAppleLocaleToCanonical[] = {
 //    non-canonical             canonical       [  comment ]            # source/reason for non-canonical string
 //    string                    string
 //    -------------             ---------
-    { "Afrikaans",              "af"        },  //                      # __CFBundleLanguageNamesArray
-    { "Albanian",               "sq"        },  //                      # __CFBundleLanguageNamesArray
-    { "Amharic",                "am"        },  //                      # __CFBundleLanguageNamesArray
-    { "Arabic",                 "ar"        },  //                      # __CFBundleLanguageNamesArray
-    { "Armenian",               "hy"        },  //                      # __CFBundleLanguageNamesArray
-    { "Assamese",               "as"        },  //                      # __CFBundleLanguageNamesArray
-    { "Aymara",                 "ay"        },  //                      # __CFBundleLanguageNamesArray
-    { "Azerbaijani",            "az"        },  // -Arab,-Cyrl,-Latn?   # __CFBundleLanguageNamesArray (had 3 entries "Azerbaijani" for "az-Arab", "az-Cyrl", "az-Latn")
-    { "Basque",                 "eu"        },  //                      # __CFBundleLanguageNamesArray
+    { "Afrikaans",              "af"        },  //                      # language names
+    { "Albanian",               "sq"        },  //                      # language names
+    { "Amharic",                "am"        },  //                      # language names
+    { "Arabic",                 "ar"        },  //                      # language names
+    { "Armenian",               "hy"        },  //                      # language names
+    { "Assamese",               "as"        },  //                      # language names
+    { "Aymara",                 "ay"        },  //                      # language names
+    { "Azerbaijani",            "az"        },  // -Arab,-Cyrl,-Latn?   # language names (had 3 entries "Azerbaijani" for "az-Arab", "az-Cyrl", "az-Latn")
+    { "Basque",                 "eu"        },  //                      # language names
     { "Belarusian",             "be"        },  //                      # handle other names
     { "Belorussian",            "be"        },  //                      # handle other names
-    { "Bengali",                "bn"        },  //                      # __CFBundleLanguageNamesArray
+    { "Bengali",                "bn"        },  //                      # language names
     { "Brazilian Portugese",    "pt-BR"     },  //                      # from Installer.app Info.plist IFLanguages key, misspelled
     { "Brazilian Portuguese",   "pt-BR"     },  //                      # correct spelling for above
-    { "Breton",                 "br"        },  //                      # __CFBundleLanguageNamesArray
-    { "Bulgarian",              "bg"        },  //                      # __CFBundleLanguageNamesArray
-    { "Burmese",                "my"        },  //                      # __CFBundleLanguageNamesArray
-    { "Byelorussian",           "be"        },  //                      # __CFBundleLanguageNamesArray
-    { "Catalan",                "ca"        },  //                      # __CFBundleLanguageNamesArray
+    { "Breton",                 "br"        },  //                      # language names
+    { "Bulgarian",              "bg"        },  //                      # language names
+    { "Burmese",                "my"        },  //                      # language names
+    { "Byelorussian",           "be"        },  //                      # language names
+    { "Catalan",                "ca"        },  //                      # language names
     { "Chewa",                  "ny"        },  //                      # handle other names
     { "Chichewa",               "ny"        },  //                      # handle other names
-    { "Chinese",                "zh"        },  // -Hans,-Hant?         # __CFBundleLanguageNamesArray (had 2 entries "Chinese" for "zh-Hant", "zh-Hans")
+    { "Chinese",                "zh"        },  // -Hans,-Hant?         # language names (had 2 entries "Chinese" for "zh-Hant", "zh-Hans")
     { "Chinese, Simplified",    "zh-Hans"   },  //                      # from Installer.app Info.plist IFLanguages key
     { "Chinese, Traditional",   "zh-Hant"   },  //                      # correct spelling for below
     { "Chinese, Tradtional",    "zh-Hant"   },  //                      # from Installer.app Info.plist IFLanguages key, misspelled
-    { "Croatian",               "hr"        },  //                      # __CFBundleLanguageNamesArray
-    { "Czech",                  "cs"        },  //                      # __CFBundleLanguageNamesArray
-    { "Danish",                 "da"        },  //                      # __CFBundleLanguageNamesArray
-    { "Dutch",                  "nl"        },  //                      # __CFBundleLanguageNamesArray (had 2 entries "Dutch" for "nl", "nl-BE")
-    { "Dzongkha",               "dz"        },  //                      # __CFBundleLanguageNamesArray
-    { "English",                "en"        },  //                      # __CFBundleLanguageNamesArray
-    { "Esperanto",              "eo"        },  //                      # __CFBundleLanguageNamesArray
-    { "Estonian",               "et"        },  //                      # __CFBundleLanguageNamesArray
-    { "Faroese",                "fo"        },  //                      # __CFBundleLanguageNamesArray
-    { "Farsi",                  "fa"        },  //                      # __CFBundleLanguageNamesArray
-    { "Finnish",                "fi"        },  //                      # __CFBundleLanguageNamesArray
+    { "Croatian",               "hr"        },  //                      # language names
+    { "Czech",                  "cs"        },  //                      # language names
+    { "Danish",                 "da"        },  //                      # language names
+    { "Dutch",                  "nl"        },  //                      # language names (had 2 entries "Dutch" for "nl", "nl-BE")
+    { "Dzongkha",               "dz"        },  //                      # language names
+    { "English",                "en"        },  //                      # language names
+    { "Esperanto",              "eo"        },  //                      # language names
+    { "Estonian",               "et"        },  //                      # language names
+    { "Faroese",                "fo"        },  //                      # language names
+    { "Farsi",                  "fa"        },  //                      # language names
+    { "Finnish",                "fi"        },  //                      # language names
     { "Flemish",                "nl-BE"     },  //                      # handle other names
-    { "French",                 "fr"        },  //                      # __CFBundleLanguageNamesArray
-    { "Galician",               "gl"        },  //                      # __CFBundleLanguageNamesArray
+    { "French",                 "fr"        },  //                      # language names
+    { "Galician",               "gl"        },  //                      # language names
     { "Gallegan",               "gl"        },  //                      # handle other names
-    { "Georgian",               "ka"        },  //                      # __CFBundleLanguageNamesArray
-    { "German",                 "de"        },  //                      # __CFBundleLanguageNamesArray
-    { "Greek",                  "el"        },  //                      # __CFBundleLanguageNamesArray (had 2 entries "Greek" for "el", "grc")
-    { "Greenlandic",            "kl"        },  //                      # __CFBundleLanguageNamesArray
-    { "Guarani",                "gn"        },  //                      # __CFBundleLanguageNamesArray
-    { "Gujarati",               "gu"        },  //                      # __CFBundleLanguageNamesArray
+    { "Georgian",               "ka"        },  //                      # language names
+    { "German",                 "de"        },  //                      # language names
+    { "Greek",                  "el"        },  //                      # language names (had 2 entries "Greek" for "el", "grc")
+    { "Greenlandic",            "kl"        },  //                      # language names
+    { "Guarani",                "gn"        },  //                      # language names
+    { "Gujarati",               "gu"        },  //                      # language names
     { "Hawaiian",               "haw"       },  //                      # handle new languages
-    { "Hebrew",                 "he"        },  //                      # __CFBundleLanguageNamesArray
-    { "Hindi",                  "hi"        },  //                      # __CFBundleLanguageNamesArray
-    { "Hungarian",              "hu"        },  //                      # __CFBundleLanguageNamesArray
-    { "Icelandic",              "is"        },  //                      # __CFBundleLanguageNamesArray
-    { "Indonesian",             "id"        },  //                      # __CFBundleLanguageNamesArray
-    { "Inuktitut",              "iu"        },  //                      # __CFBundleLanguageNamesArray
-    { "Irish",                  "ga"        },  //                      # __CFBundleLanguageNamesArray (had 2 entries "Irish" for "ga", "ga-dots")
-    { "Italian",                "it"        },  //                      # __CFBundleLanguageNamesArray
-    { "Japanese",               "ja"        },  //                      # __CFBundleLanguageNamesArray
-    { "Javanese",               "jv"        },  //                      # __CFBundleLanguageNamesArray
+    { "Hebrew",                 "he"        },  //                      # language names
+    { "Hindi",                  "hi"        },  //                      # language names
+    { "Hungarian",              "hu"        },  //                      # language names
+    { "Icelandic",              "is"        },  //                      # language names
+    { "Indonesian",             "id"        },  //                      # language names
+    { "Inuktitut",              "iu"        },  //                      # language names
+    { "Irish",                  "ga"        },  //                      # language names (had 2 entries "Irish" for "ga", "ga-dots")
+    { "Italian",                "it"        },  //                      # language names
+    { "Japanese",               "ja"        },  //                      # language names
+    { "Javanese",               "jv"        },  //                      # language names
     { "Kalaallisut",            "kl"        },  //                      # handle other names
-    { "Kannada",                "kn"        },  //                      # __CFBundleLanguageNamesArray
-    { "Kashmiri",               "ks"        },  //                      # __CFBundleLanguageNamesArray
-    { "Kazakh",                 "kk"        },  //                      # __CFBundleLanguageNamesArray
-    { "Khmer",                  "km"        },  //                      # __CFBundleLanguageNamesArray
-    { "Kinyarwanda",            "rw"        },  //                      # __CFBundleLanguageNamesArray
-    { "Kirghiz",                "ky"        },  //                      # __CFBundleLanguageNamesArray
-    { "Korean",                 "ko"        },  //                      # __CFBundleLanguageNamesArray
-    { "Kurdish",                "ku"        },  //                      # __CFBundleLanguageNamesArray
-    { "Lao",                    "lo"        },  //                      # __CFBundleLanguageNamesArray
-    { "Latin",                  "la"        },  //                      # __CFBundleLanguageNamesArray
-    { "Latvian",                "lv"        },  //                      # __CFBundleLanguageNamesArray
-    { "Lithuanian",             "lt"        },  //                      # __CFBundleLanguageNamesArray
-    { "Macedonian",             "mk"        },  //                      # __CFBundleLanguageNamesArray
-    { "Malagasy",               "mg"        },  //                      # __CFBundleLanguageNamesArray
-    { "Malay",                  "ms"        },  // -Latn,-Arab?         # __CFBundleLanguageNamesArray (had 2 entries "Malay" for "ms-Latn", "ms-Arab")
-    { "Malayalam",              "ml"        },  //                      # __CFBundleLanguageNamesArray
-    { "Maltese",                "mt"        },  //                      # __CFBundleLanguageNamesArray
-    { "Manx",                   "gv"        },  //                      # __CFBundleLanguageNamesArray
-    { "Marathi",                "mr"        },  //                      # __CFBundleLanguageNamesArray
-    { "Moldavian",              "mo"        },  //                      # __CFBundleLanguageNamesArray
-    { "Mongolian",              "mn"        },  // -Mong,-Cyrl?         # __CFBundleLanguageNamesArray (had 2 entries "Mongolian" for "mn-Mong", "mn-Cyrl")
-    { "Nepali",                 "ne"        },  //                      # __CFBundleLanguageNamesArray
-    { "Norwegian",              "nb"        },  //                      # __CFBundleLanguageNamesArray (had "Norwegian" mapping to "no")
-    { "Nyanja",                 "ny"        },  //                      # __CFBundleLanguageNamesArray
-    { "Nynorsk",                "nn"        },  //                      # handle other names (no entry in __CFBundleLanguageNamesArray)
-    { "Oriya",                  "or"        },  //                      # __CFBundleLanguageNamesArray
-    { "Oromo",                  "om"        },  //                      # __CFBundleLanguageNamesArray
+    { "Kannada",                "kn"        },  //                      # language names
+    { "Kashmiri",               "ks"        },  //                      # language names
+    { "Kazakh",                 "kk"        },  //                      # language names
+    { "Khmer",                  "km"        },  //                      # language names
+    { "Kinyarwanda",            "rw"        },  //                      # language names
+    { "Kirghiz",                "ky"        },  //                      # language names
+    { "Korean",                 "ko"        },  //                      # language names
+    { "Kurdish",                "ku"        },  //                      # language names
+    { "Lao",                    "lo"        },  //                      # language names
+    { "Latin",                  "la"        },  //                      # language names
+    { "Latvian",                "lv"        },  //                      # language names
+    { "Lithuanian",             "lt"        },  //                      # language names
+    { "Macedonian",             "mk"        },  //                      # language names
+    { "Malagasy",               "mg"        },  //                      # language names
+    { "Malay",                  "ms"        },  // -Latn,-Arab?         # language names (had 2 entries "Malay" for "ms-Latn", "ms-Arab")
+    { "Malayalam",              "ml"        },  //                      # language names
+    { "Maltese",                "mt"        },  //                      # language names
+    { "Manx",                   "gv"        },  //                      # language names
+    { "Marathi",                "mr"        },  //                      # language names
+    { "Moldavian",              "mo"        },  //                      # language names
+    { "Mongolian",              "mn"        },  // -Mong,-Cyrl?         # language names (had 2 entries "Mongolian" for "mn-Mong", "mn-Cyrl")
+    { "Nepali",                 "ne"        },  //                      # language names
+    { "Norwegian",              "nb"        },  //                      # language names (had "Norwegian" mapping to "no")
+    { "Nyanja",                 "ny"        },  //                      # language names
+    { "Nynorsk",                "nn"        },  //                      # handle other names (no entry in the language names)
+    { "Oriya",                  "or"        },  //                      # language names
+    { "Oromo",                  "om"        },  //                      # language names
     { "Panjabi",                "pa"        },  //                      # handle other names
-    { "Pashto",                 "ps"        },  //                      # __CFBundleLanguageNamesArray
+    { "Pashto",                 "ps"        },  //                      # language names
     { "Persian",                "fa"        },  //                      # handle other names
-    { "Polish",                 "pl"        },  //                      # __CFBundleLanguageNamesArray
-    { "Portuguese",             "pt"        },  //                      # __CFBundleLanguageNamesArray
+    { "Polish",                 "pl"        },  //                      # language names
+    { "Portuguese",             "pt"        },  //                      # language names
     { "Portuguese, Brazilian",  "pt-BR"     },  //                      # handle other names
-    { "Punjabi",                "pa"        },  //                      # __CFBundleLanguageNamesArray
+    { "Punjabi",                "pa"        },  //                      # language names
     { "Pushto",                 "ps"        },  //                      # handle other names
-    { "Quechua",                "qu"        },  //                      # __CFBundleLanguageNamesArray
-    { "Romanian",               "ro"        },  //                      # __CFBundleLanguageNamesArray
+    { "Quechua",                "qu"        },  //                      # language names
+    { "Romanian",               "ro"        },  //                      # language names
     { "Ruanda",                 "rw"        },  //                      # handle other names
-    { "Rundi",                  "rn"        },  //                      # __CFBundleLanguageNamesArray
-    { "Russian",                "ru"        },  //                      # __CFBundleLanguageNamesArray
-    { "Sami",                   "se"        },  //                      # __CFBundleLanguageNamesArray
-    { "Sanskrit",               "sa"        },  //                      # __CFBundleLanguageNamesArray
-    { "Scottish",               "gd"        },  //                      # __CFBundleLanguageNamesArray
-    { "Serbian",                "sr"        },  //                      # __CFBundleLanguageNamesArray
+    { "Rundi",                  "rn"        },  //                      # language names
+    { "Russian",                "ru"        },  //                      # language names
+    { "Sami",                   "se"        },  //                      # language names
+    { "Sanskrit",               "sa"        },  //                      # language names
+    { "Scottish",               "gd"        },  //                      # language names
+    { "Serbian",                "sr"        },  //                      # language names
     { "Simplified Chinese",     "zh-Hans"   },  //                      # handle other names
-    { "Sindhi",                 "sd"        },  //                      # __CFBundleLanguageNamesArray
-    { "Sinhalese",              "si"        },  //                      # __CFBundleLanguageNamesArray
-    { "Slovak",                 "sk"        },  //                      # __CFBundleLanguageNamesArray
-    { "Slovenian",              "sl"        },  //                      # __CFBundleLanguageNamesArray
-    { "Somali",                 "so"        },  //                      # __CFBundleLanguageNamesArray
-    { "Spanish",                "es"        },  //                      # __CFBundleLanguageNamesArray
-    { "Sundanese",              "su"        },  //                      # __CFBundleLanguageNamesArray
-    { "Swahili",                "sw"        },  //                      # __CFBundleLanguageNamesArray
-    { "Swedish",                "sv"        },  //                      # __CFBundleLanguageNamesArray
-    { "Tagalog",                "fil"       },  //                      # __CFBundleLanguageNamesArray
+    { "Sindhi",                 "sd"        },  //                      # language names
+    { "Sinhalese",              "si"        },  //                      # language names
+    { "Slovak",                 "sk"        },  //                      # language names
+    { "Slovenian",              "sl"        },  //                      # language names
+    { "Somali",                 "so"        },  //                      # language names
+    { "Spanish",                "es"        },  //                      # language names
+    { "Sundanese",              "su"        },  //                      # language names
+    { "Swahili",                "sw"        },  //                      # language names
+    { "Swedish",                "sv"        },  //                      # language names
+    { "Tagalog",                "fil"       },  //                      # language names
     { "Tajik",                  "tg"        },  //                      # handle other names
-    { "Tajiki",                 "tg"        },  //                      # __CFBundleLanguageNamesArray
-    { "Tamil",                  "ta"        },  //                      # __CFBundleLanguageNamesArray
-    { "Tatar",                  "tt"        },  //                      # __CFBundleLanguageNamesArray
-    { "Telugu",                 "te"        },  //                      # __CFBundleLanguageNamesArray
-    { "Thai",                   "th"        },  //                      # __CFBundleLanguageNamesArray
-    { "Tibetan",                "bo"        },  //                      # __CFBundleLanguageNamesArray
-    { "Tigrinya",               "ti"        },  //                      # __CFBundleLanguageNamesArray
-    { "Tongan",                 "to"        },  //                      # __CFBundleLanguageNamesArray
+    { "Tajiki",                 "tg"        },  //                      # language names
+    { "Tamil",                  "ta"        },  //                      # language names
+    { "Tatar",                  "tt"        },  //                      # language names
+    { "Telugu",                 "te"        },  //                      # language names
+    { "Thai",                   "th"        },  //                      # language names
+    { "Tibetan",                "bo"        },  //                      # language names
+    { "Tigrinya",               "ti"        },  //                      # language names
+    { "Tongan",                 "to"        },  //                      # language names
     { "Traditional Chinese",    "zh-Hant"   },  //                      # handle other names
-    { "Turkish",                "tr"        },  //                      # __CFBundleLanguageNamesArray
-    { "Turkmen",                "tk"        },  //                      # __CFBundleLanguageNamesArray
-    { "Uighur",                 "ug"        },  //                      # __CFBundleLanguageNamesArray
-    { "Ukrainian",              "uk"        },  //                      # __CFBundleLanguageNamesArray
-    { "Urdu",                   "ur"        },  //                      # __CFBundleLanguageNamesArray
-    { "Uzbek",                  "uz"        },  //                      # __CFBundleLanguageNamesArray
-    { "Vietnamese",             "vi"        },  //                      # __CFBundleLanguageNamesArray
-    { "Welsh",                  "cy"        },  //                      # __CFBundleLanguageNamesArray
-    { "Yiddish",                "yi"        },  //                      # __CFBundleLanguageNamesArray
+    { "Turkish",                "tr"        },  //                      # language names
+    { "Turkmen",                "tk"        },  //                      # language names
+    { "Uighur",                 "ug"        },  //                      # language names
+    { "Ukrainian",              "uk"        },  //                      # language names
+    { "Urdu",                   "ur"        },  //                      # language names
+    { "Uzbek",                  "uz"        },  //                      # language names
+    { "Vietnamese",             "vi"        },  //                      # language names
+    { "Welsh",                  "cy"        },  //                      # language names
+    { "Yiddish",                "yi"        },  //                      # language names
     { "ar_??",                  "ar"        },  //                      # from old MapScriptInfoAndISOCodes
     { "az.Ar",                  "az-Arab"   },  //                      # from old LocaleRefGetPartString
     { "az.Cy",                  "az-Cyrl"   },  //                      # from old LocaleRefGetPartString
@@ -1121,41 +1121,6 @@ enum {
     kNumAppleLocaleToLanguageString = sizeof(appleLocaleToLanguageString)/sizeof(KeyStringToResultString)
 };
 
-/*
-static const KeyStringToResultString appleLocaleToLanguageStringForCFBundle[] = {
-// Map locale strings that Apple uses as language IDs to real language strings.
-// Must be sorted according to how strcmp compares the strings in the first column.
-//
-//    locale 			lang			[  comment ]
-//    string			string
-//    -------			-------
-    { "de_AT",  		"de-AT"			},  // Austrian German
-    { "de_CH",  		"de-CH"			},  // Swiss German
-//  { "de_DE",  		"de-DE"			},  // German for Germany (default), not currently used
-    { "en_AU", 			"en-AU"			},  // Australian English
-    { "en_CA",  		"en-CA"			},  // Canadian English
-    { "en_GB",  		"en-GB"			},  // British English
-//  { "en_IE",  		"en-IE"			},  // Irish English, not currently used
-    { "en_US",  		"en-US"			},  // U.S. English
-    { "en_US_POSIX",	"en-US-POSIX"	},  // POSIX locale, need as language string			// <1.17> [3840752]
-//  { "fr_BE",  		"fr-BE"			},  // Belgian French, not currently used
-    { "fr_CA",  		"fr-CA"			},  // Canadian French
-    { "fr_CH",  		"fr-CH"			},  // Swiss French
-//  { "fr_FR",  		"fr-FR"			},  // French for France (default), not currently used
-    { "nl_BE",  		"nl-BE"			},  // Flemish = Vlaams, Dutch for Belgium
-//  { "nl_NL",  		"nl-NL"			},  // Dutch for Netherlands (default), not currently used
-    { "pt_BR",  		"pt-BR"			},  // Brazilian Portuguese
-    { "pt_PT",  		"pt-PT"     	},  // Portuguese for Portugal
-    { "zh_CN",  		"zh-Hans"		},  // mainland China => simplified
-    { "zh_HK",  		"zh-Hant"		},  // Hong Kong => traditional, not currently used
-    { "zh_MO",  		"zh-Hant"		},  // Macao => traditional, not currently used
-    { "zh_SG",  		"zh-Hans"		},  // Singapore => simplified, not currently used
-    { "zh_TW",  		"zh-Hant"		},  // Taiwan => traditional
-};
-enum {
-    kNumAppleLocaleToLanguageStringForCFBundle = sizeof(appleLocaleToLanguageStringForCFBundle)/sizeof(KeyStringToResultString)
-};
- */
 
 #if TARGET_OS_MAC || TARGET_OS_WIN32 || TARGET_OS_LINUX || TARGET_OS_BSD
 
@@ -1744,8 +1709,6 @@ static void _AppendKeyValueString(char inLocaleString[], int locStringMaxLen, ch
 #endif
 }
 
-// __private_extern__ CFStringRef _CFLocaleCreateCanonicalLanguageIdentifierForCFBundle(CFAllocatorRef allocator, CFStringRef localeIdentifier) {}
-
 CFStringRef CFLocaleCreateCanonicalLanguageIdentifierFromString(CFAllocatorRef allocator, CFStringRef localeIdentifier) {
     char            inLocaleString[kLocaleIdentifierCStringMax];
     CFStringRef     outStringRef = NULL;
@@ -1922,8 +1885,7 @@ CFStringRef CFLocaleCreateCanonicalLocaleIdentifierFromString(CFAllocatorRef all
     return outStringRef;
 }
 
-// CFLocaleCreateCanonicalLocaleIdentifierFromScriptManagerCodes, based on
-// the first part of the SPI CFBundleCopyLocalizationForLocalizationInfo in CFBundle_Resources.c
+// CFLocaleCreateCanonicalLocaleIdentifierFromScriptManagerCodes
 CFStringRef CFLocaleCreateCanonicalLocaleIdentifierFromScriptManagerCodes(CFAllocatorRef allocator, LangCode lcode, RegionCode rcode) {
     CFStringRef result = NULL;
     if (0 <= rcode && rcode < kNumRegionCodeToLocaleString) {
@@ -1948,11 +1910,8 @@ SPI:  CFLocaleGetLanguageRegionEncodingForLocaleIdentifier gets the appropriate 
  and the default legacy script code and encoding, for the specified locale (or language) string.
  Returns false if CFLocale has no information about the given locale (in which case none of the by-reference return values are set);
  otherwise may set *langCode and/or *regCode to -1 if there is no appropriate legacy value for the locale.
- This is a replacement for the CFBundle SPI CFBundleGetLocalizationInfoForLocalization (which was intended to be temporary and transitional);
- this function is more up-to-date in its handling of locale strings, and is in CFLocale where this functionality should belong. Compared
- to CFBundleGetLocalizationInfoForLocalization, this function does not specially interpret a NULL localeIdentifier to mean use the single most
- preferred localization in the current context (this function returns NO for a NULL localeIdentifier); and in this function
- langCode, regCode, and scriptCode are all SInt16* (not SInt32* like the equivalent parameters in CFBundleGetLocalizationInfoForLocalization).
+ A NULL localeIdentifier is not interpreted as the most preferred localization: this function returns false for it. langCode, regCode and
+ scriptCode are all SInt16*.
 */
 #if TARGET_OS_MAC || TARGET_OS_WIN32 || TARGET_OS_LINUX || TARGET_OS_BSD
 static int CompareLocaleToLegacyCodesEntries( const void *entry1, const void *entry2 );
