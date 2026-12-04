@@ -176,7 +176,8 @@ private func quoteWindowsCommandLine(_ commandLine: [String]) -> String {
     func quoteWindowsCommandArg(arg: String) -> String {
         // Windows escaping, adapted from Daniel Colascione's "Everyone quotes
         // command line arguments the wrong way" - Microsoft Developer Blog
-        if !arg.contains(where: {" \t\n\"".contains($0)}) {
+        // An empty argument must still be quoted, otherwise it disappears from the command line
+        if !arg.isEmpty && !arg.contains(where: {" \t\n\u{0B}\"".contains($0)}) {
             return arg
         }
 
@@ -1001,15 +1002,15 @@ open class Process: NSObject, @unchecked Sendable {
         var pid = pid_t()
         
         try FileManager.default._fileSystemRepresentation(withPath: launchPath, { fsRep in
+            // posix_spawn returns the error number rather than setting errno
             #if os(Android)
-            guard _CFPosixSpawn(&pid, fsRep, fileActions, spawnAttrs, argv, envp) == 0 else {
-                throw _NSErrorWithErrno(errno, reading: true, path: launchPath)
-            }
+            let spawnResult = _CFPosixSpawn(&pid, fsRep, fileActions, spawnAttrs, argv, envp)
             #else
-            guard _CFPosixSpawn(&pid, fsRep, fileActions, &spawnAttrs, argv, envp) == 0 else {
-                throw _NSErrorWithErrno(errno, reading: true, path: launchPath)
-            }
+            let spawnResult = _CFPosixSpawn(&pid, fsRep, fileActions, &spawnAttrs, argv, envp)
             #endif
+            guard spawnResult == 0 else {
+                throw _NSErrorWithErrno(spawnResult, reading: true, path: launchPath)
+            }
         })
 
         // Close the write end of the input and output pipes.
