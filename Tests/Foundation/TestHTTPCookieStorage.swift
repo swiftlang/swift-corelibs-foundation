@@ -323,7 +323,7 @@ class TestHTTPCookieStorage: XCTestCase {
         let destPath: String
         let bundleName = "/" + Bundle.main.bundlePath.split(separator: "/").last!.prefix(while: { $0 != "." })
         if let xdg_data_home = getenv("XDG_DATA_HOME") {
-            destPath = String(utf8String: xdg_data_home)! + bundleName + "/.cookies.shared"
+            destPath = String(validatingCString: xdg_data_home)! + bundleName + "/.cookies.shared"
         } else {
             // The storage uses $HOME, which can differ from NSHomeDirectory()
             let home = ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()

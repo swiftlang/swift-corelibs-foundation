@@ -1664,6 +1664,7 @@ class TestNSString: LoopbackServerTest {
         XCTAssertEqual(String(ns), "Test")
     }
 
+    @available(*, deprecated) // silence the deprecation warning within
     func test_initString_utf8StringWithArrayInput() {
         var source: [CChar] = [0x61, 0x62, 0, 0x63]
         var str: String?
