@@ -329,7 +329,7 @@ CF_EXPORT Boolean CFBundleGetLocalizationInfoForLocalization(CFStringRef localiz
         } else {
             _CFBundleGetLanguageAndRegionCodes(&language, &region);
         }
-        if ((language < 0 || language > (int)(sizeof(__CFBundleScriptCodesArray)/sizeof(SInt32))) && region != -1) language = _CFBundleGetLanguageCodeForRegionCode(region);
+        if ((language < 0 || language >= (int)(sizeof(__CFBundleScriptCodesArray)/sizeof(SInt32))) && region != -1) language = _CFBundleGetLanguageCodeForRegionCode(region);
         if (region == -1 && language != -1) region = _CFBundleGetRegionCodeForLanguageCode(language);
         if (language >= 0 && language < (int)(sizeof(__CFBundleScriptCodesArray)/sizeof(SInt32))) {
             script = __CFBundleScriptCodesArray[language];
