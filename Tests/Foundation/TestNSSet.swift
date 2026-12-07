@@ -7,6 +7,8 @@
 // See http://swift.org/CONTRIBUTORS.txt for the list of Swift project authors
 //
 
+import CoreFoundation
+
 class TestNSSet : XCTestCase {
     func test_BasicConstruction() {
         let set = NSSet()
@@ -292,5 +294,18 @@ class TestNSSet : XCTestCase {
         for fixture in countedSetFixtures {
             try fixture.assertLoadedValuesMatch()
         }
+    }
+
+    // CF calls on a set created in Swift are dispatched to the Swift implementation
+    func test_CFSetGetValueIfPresentOnSwiftSet() {
+        let member = NSString(string: "a")
+        let set = NSSet(array: [member, NSString(string: "b")])
+        let cf = unsafeBitCast(set, to: CFSet.self)
+
+        // Used to hand the out-pointer to Swift as if it were the object being looked up
+        var value: UnsafeRawPointer? = nil
+        XCTAssertTrue(CFSetGetValueIfPresent(cf, Unmanaged.passUnretained(NSString(string: "a")).toOpaque(), &value))
+        XCTAssertEqual(value.map { Unmanaged<NSString>.fromOpaque($0).takeUnretainedValue() }, member)
+        XCTAssertFalse(CFSetGetValueIfPresent(cf, Unmanaged.passUnretained(NSString(string: "missing")).toOpaque(), &value))
     }
 }
