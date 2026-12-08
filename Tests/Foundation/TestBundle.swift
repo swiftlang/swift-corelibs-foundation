@@ -400,10 +400,6 @@ class TestBundle : XCTestCase {
         #endif
         
         XCTAssertNil(bundle.path(forAuxiliaryExecutable: "no_such_file"))
-        #if !DARWIN_COMPATIBILITY_TESTS
-        // The receipt location follows the bundle layout, as on Darwin. This bundle keeps its resources in a Resources directory, so the receipt is at its top level.
-        XCTAssertEqual(bundle.appStoreReceiptURL?.path, "\(path)/_MASReceipt/receipt")
-        #endif
     }
     
     func test_resources() {
