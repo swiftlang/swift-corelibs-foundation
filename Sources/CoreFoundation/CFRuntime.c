@@ -223,10 +223,6 @@ _CFClassTables __CFRuntimeClassTables __attribute__((aligned)) = {
     [_kCFRuntimeIDCFXMLNode] = &__CFXMLNodeClass,
 #endif // TARGET_OS_OSX
     
-    [_kCFRuntimeIDCFBundle] = &__CFBundleClass,
-    [_kCFRuntimeIDCFPFactory] = &__CFPFactoryClass,
-    [_kCFRuntimeIDCFPlugInInstance] = &__CFPlugInInstanceClass,
-
     [_kCFRuntimeIDCFPreferencesDomain] = &__CFPreferencesDomainClass,
 
 #if TARGET_OS_MAC
@@ -1008,7 +1004,6 @@ CFAllocatorRef CFGetAllocator(CFTypeRef cf) {
 extern CFTypeID CFBinaryHeapGetTypeID(void);
 extern CFTypeID CFBitVectorGetTypeID(void);
 extern CFTypeID CFTreeGetTypeID(void);
-extern CFTypeID CFPlugInInstanceGetTypeID(void);
 extern CFTypeID CFStringTokenizerGetTypeID(void);
 #if TARGET_OS_LINUX || TARGET_OS_BSD || (TARGET_OS_OSX && !DEPLOYMENT_RUNTIME_OBJC)
 CF_PRIVATE void __CFTSDInitialize(void);
@@ -1087,7 +1082,6 @@ static struct {
     {"CFProcessPath", NULL},
     {"CFNETWORK_LIBRARY_PATH", NULL},
     {"CFUUIDVersionNumber", NULL},
-    {"CFBundleDisableStringsSharing", NULL},
     {"CF_CHARSET_PATH", NULL},
     {"__CF_USER_TEXT_ENCODING", NULL},
     {"APPLE_FRAMEWORKS_ROOT", NULL},
@@ -1161,7 +1155,6 @@ static void __CFInitialize(void) __attribute__ ((constructor));
 CF_EXPORT
 #endif
 
-CF_PRIVATE os_unfair_recursive_lock CFPlugInGlobalDataLock;
 
 #if __HAS_DISPATCH__ && !TARGET_OS_MAC
 DISPATCH_EXPORT void libdispatch_init();
@@ -1178,7 +1171,6 @@ void __CFInitialize(void) {
 #endif
 
     // This is a no-op on Darwin, but is needed on Linux and Windows.
-    _CFPerformDynamicInitOfOSRecursiveLock(&CFPlugInGlobalDataLock);
 
 #if TARGET_OS_WIN32
         if (!pthread_main_np()) HALT;   // CoreFoundation must be initialized on the main thread
@@ -1338,37 +1330,6 @@ CF_PRIVATE void __CFStringCleanup(void);
 CF_PRIVATE void __CFSocketCleanup(void);
 CF_PRIVATE void __CFStreamCleanup(void);
 
-static CFBundleRef RegisterCoreFoundationBundle(void) {
-    wchar_t path[MAX_PATH+1];
-    path[0] = path[1] = 0;
-    DWORD wResult;
-    CFIndex idx;
-
-    HMODULE ourModule = NULL;
-    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                       (LPCWSTR)&RegisterCoreFoundationBundle, &ourModule);
-    CFAssert(ourModule, __kCFLogAssertion, "GetModuleHandleExW failed");
-
-    wResult = GetModuleFileNameW(ourModule, path, MAX_PATH+1);
-    CFAssert1(wResult > 0, __kCFLogAssertion, "GetModuleFileName failed: %d", GetLastError());
-    CFAssert1(wResult < MAX_PATH+1, __kCFLogAssertion, "GetModuleFileName result truncated: %s", path);
-
-    // strip off last component, the DLL name
-    PathCchRemoveFileSpec(path, wResult);
-
-    CFStringRef fsPath = CFStringCreateWithCharacters(kCFAllocatorSystemDefault, (UniChar*)path, wcslen(path));
-    CFURLRef dllURL = CFURLCreateWithFileSystemPath(kCFAllocatorSystemDefault, fsPath, kCFURLWindowsPathStyle, TRUE);
-    CFURLRef bundleURL = CFURLCreateCopyAppendingPathComponent(kCFAllocatorSystemDefault, dllURL, CFSTR("CoreFoundation.resources"), TRUE);
-    CFRelease(fsPath);
-    CFRelease(dllURL);
-
-    // this registers us so subsequent calls to CFBundleGetBundleWithIdentifier will succeed
-    CFBundleRef bundle = CFBundleCreate(kCFAllocatorSystemDefault, bundleURL);
-    CFRelease(bundleURL);
-
-    return bundle;
-}
-
 
 #define DLL_PROCESS_ATTACH   1
 #define DLL_THREAD_ATTACH    2
@@ -1379,17 +1340,13 @@ static CFBundleRef RegisterCoreFoundationBundle(void) {
 static void __CFWindowsExecutableInitializer(void) __attribute__ ((constructor)) __attribute__ ((used));
 
 void __CFWindowsExecutableInitializer(void) {
-    static CFBundleRef cfBundle = NULL;
     __CFInitialize();
-    cfBundle = RegisterCoreFoundationBundle();
 }
 #endif
 
 int DllMain( HINSTANCE hInstance, DWORD dwReason, LPVOID pReserved ) {
-    static CFBundleRef cfBundle = NULL;
     if (dwReason == DLL_PROCESS_ATTACH) {
 	__CFInitialize();
-        cfBundle = RegisterCoreFoundationBundle();
     } else if (dwReason == DLL_PROCESS_DETACH && pReserved == 0) {
         // Only cleanup if we are being unloaded dynamically (pReserved == 0) <rdar://problem/7480873>
         __CFStreamCleanup();
@@ -1401,7 +1358,6 @@ int DllMain( HINSTANCE hInstance, DWORD dwReason, LPVOID pReserved ) {
 #endif
 
 	// do these last
-	if (cfBundle) CFRelease(cfBundle);
         __CFStringCleanup();
     }
     return TRUE;

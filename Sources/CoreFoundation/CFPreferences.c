@@ -15,7 +15,6 @@
 #endif
 #include "CFPropertyList.h"
 #if TARGET_OS_MAC || TARGET_OS_WIN32
-#include "CFBundle.h"
 #endif
 #include "CFNumber.h"
 #include "CFPriv.h"
@@ -437,9 +436,12 @@ static CFURLRef _CFPreferencesURLForStandardDomainWithSafetyLevel(CFStringRef do
     if (domainName == kCFPreferencesAnyApplication) {
         appName = CFSTR(".GlobalPreferences");
     } else if (domainName == kCFPreferencesCurrentApplication) {
-        CFBundleRef mainBundle = CFBundleGetMainBundle();
-        appName = mainBundle ? CFBundleGetIdentifier(mainBundle) : NULL;
-        if (!appName || CFStringGetLength(appName) == 0) {
+        // The file is named for the main bundle's identifier, or for the process if the main bundle has none
+        appName = __CFSwiftBridge.NSBundle.copyMainBundleIdentifier ? __CFSwiftBridge.NSBundle.copyMainBundleIdentifier() : NULL;
+        if (appName && CFStringGetLength(appName) > 0) {
+            mustFreeAppName = true;
+        } else {
+            if (appName) CFRelease(appName);
             appName = _CFProcessNameString();
         }
     } else {

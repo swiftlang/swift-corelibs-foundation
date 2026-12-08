@@ -34,6 +34,7 @@ enum {
     _kCFRuntimeIDCFTree = 28,
     _kCFRuntimeIDCFURL = 29,
     _kCFRuntimeIDCFURLComponents = 30,
+    // 31, 32 and 33 were CFBundle, CFPFactory and CFPlugInInstance. They stay unused, so that the other type IDs do not change.
     _kCFRuntimeIDCFBundle = 31,
     _kCFRuntimeIDCFPFactory = 32,
     _kCFRuntimeIDCFPlugInInstance = 33,
@@ -130,8 +131,6 @@ CF_PRIVATE const CFRuntimeClass __CFErrorClass;
 CF_PRIVATE const CFRuntimeClass __CFTreeClass;
 CF_PRIVATE const CFRuntimeClass __CFURLClass;
 CF_PRIVATE const CFRuntimeClass __CFURLComponentsClass;
-CF_PRIVATE const CFRuntimeClass __CFBundleClass;
-CF_PRIVATE const CFRuntimeClass __CFPlugInInstanceClass;
 
 
 CF_PRIVATE const CFRuntimeClass __CFPasteboardClass;
@@ -147,7 +146,6 @@ CF_PRIVATE const CFRuntimeClass __CFDateClass;
 CF_PRIVATE const CFRuntimeClass __CFKeyedArchiverUIDClass;
 CF_PRIVATE const CFRuntimeClass __CFXMLParserClass;
 CF_PRIVATE const CFRuntimeClass __CFXMLNodeClass;
-CF_PRIVATE const CFRuntimeClass __CFPFactoryClass;
 
 CF_PRIVATE const CFRuntimeClass __CFPreferencesDomainClass;
 

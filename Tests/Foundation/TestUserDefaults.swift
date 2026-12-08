@@ -9,6 +9,50 @@
 
 class TestUserDefaults : XCTestCase {
 
+#if os(Linux)
+    /// Runs a copy of the helper tool at `executableURL` with `configHome` as XDG_CONFIG_HOME, and returns the names of the files that it wrote there.
+    private func preferencesFilesWritten(byHelperAt executableURL: URL, configHome: URL) throws -> [String] {
+        let process = Process()
+        process.executableURL = executableURL
+        process.arguments = ["--set-standard-default"]
+        process.environment = ["XDG_CONFIG_HOME": configHome.path]
+        try process.run()
+        process.waitUntilExit()
+        XCTAssertEqual(process.terminationStatus, 0)
+        let enumerator = FileManager.default.enumerator(atPath: configHome.path)
+        return (enumerator?.allObjects as? [String] ?? []).map { URL(fileURLWithPath: $0).lastPathComponent }
+    }
+
+    /// The current application's defaults are in a file named for the main bundle's identifier.
+    func test_standardDefaultsFileIsNamedForMainBundleIdentifier() throws {
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent("TestUserDefaults-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        let bundle = temporary.appendingPathComponent("Helper", isDirectory: true)
+        try FileManager.default.createDirectory(at: bundle, withIntermediateDirectories: true)
+        let identifier = "org.swift.TestFoundation.DefaultsFile.\(UUID().uuidString)"
+        let info: [String: Any] = ["CFBundleIdentifier": identifier, "CFBundleExecutable": "xdgTestHelper"]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: bundle.appendingPathComponent("Info.plist"))
+        let executable = bundle.appendingPathComponent("xdgTestHelper")
+        try FileManager.default.copyItem(at: try xdgTestHelperURL(), to: executable)
+
+        let files = try preferencesFilesWritten(byHelperAt: executable, configHome: temporary.appendingPathComponent("config", isDirectory: true))
+        XCTAssertTrue(files.contains("\(identifier).plist"), "No \(identifier).plist in \(files)")
+    }
+
+    /// Without a main bundle identifier, the current application's defaults are in a file named for the process.
+    func test_standardDefaultsFileIsNamedForProcessWithoutIdentifier() throws {
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent("TestUserDefaults-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        let directory = temporary.appendingPathComponent("Plain", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let executable = directory.appendingPathComponent("DefaultsNameHelper")
+        try FileManager.default.copyItem(at: try xdgTestHelperURL(), to: executable)
+
+        let files = try preferencesFilesWritten(byHelperAt: executable, configHome: temporary.appendingPathComponent("config", isDirectory: true))
+        XCTAssertTrue(files.contains("DefaultsNameHelper.plist"), "No DefaultsNameHelper.plist in \(files)")
+    }
+#endif
+
 #if os(Windows)
     func test_currentUserPreferencesUseLocalAppData() throws {
         let directory = try XCTUnwrap(FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first)
