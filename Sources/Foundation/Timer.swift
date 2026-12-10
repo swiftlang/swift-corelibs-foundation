@@ -15,9 +15,7 @@ internal func __NSFireTimer(_ timer: CFRunLoopTimer?, info: UnsafeMutableRawPoin
     t._fire(t)
 }
 
-// The CFRunLoopTimer keeps its Timer alive through `info` with these callbacks. CF retains `info` when
-// the timer is created and around each callout, and releases it when the timer is invalidated (which
-// includes a non-repeating timer after it fires) and when the CFRunLoopTimer is deallocated.
+// The CFRunLoopTimer keeps its Timer alive through `info` with these callbacks. CF retains `info` when the timer is created and around each callout, and releases it when the timer is invalidated (which includes a non-repeating timer after it fires) and when the CFRunLoopTimer is deallocated.
 private func __NSTimerRetainInfo(_ info: UnsafeRawPointer?) -> UnsafeRawPointer? {
     _ = Unmanaged<Timer>.fromOpaque(info!).retain()
     return info
