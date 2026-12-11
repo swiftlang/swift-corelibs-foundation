@@ -117,6 +117,67 @@ class TestNSAttributedString : XCTestCase {
         XCTAssertEqual(range.length, 28)
     }
     
+    func test_longestEffectiveRangeInRangeThatCutsARun() {
+        let attrKey = NSAttributedString.Key("attribute.placeholder.key")
+        let attrValue = "attribute.placeholder.value"
+
+        // One run covers the whole string; the range limit starts, or ends, inside it
+        let attrString = NSAttributedString(string: "ab\ncd", attributes: [attrKey : attrValue])
+        var range = NSRange()
+
+        XCTAssertEqual(attrString.attribute(attrKey, at: 3, longestEffectiveRange: &range, in: NSRange(location: 3, length: 2)) as? String, attrValue)
+        XCTAssertEqual(describe(range: range), "(3,2)")
+
+        XCTAssertEqual(attrString.attribute(attrKey, at: 0, longestEffectiveRange: &range, in: NSRange(location: 0, length: 2)) as? String, attrValue)
+        XCTAssertEqual(describe(range: range), "(0,2)")
+
+        XCTAssertEqual(attrString.attribute(attrKey, at: 2, longestEffectiveRange: &range, in: NSRange(location: 1, length: 3)) as? String, attrValue)
+        XCTAssertEqual(describe(range: range), "(1,3)")
+
+        // Several runs: the run at the index starts before the range limit and its neighbours share the value
+        let otherKey = NSAttributedString.Key("attribute.other.key")
+        let mutableAttrString = NSMutableAttributedString(string: "Lorem ipsum dolor")
+        mutableAttrString.addAttribute(attrKey, value: attrValue, range: NSRange(location: 0, length: 11))
+        mutableAttrString.addAttribute(otherKey, value: "other", range: NSRange(location: 5, length: 3))
+
+        XCTAssertEqual(mutableAttrString.attribute(attrKey, at: 6, longestEffectiveRange: &range, in: NSRange(location: 6, length: 4)) as? String, attrValue)
+        XCTAssertEqual(describe(range: range), "(6,4)")
+
+        XCTAssertEqual(mutableAttrString.attribute(attrKey, at: 9, longestEffectiveRange: &range, in: NSRange(location: 3, length: 10)) as? String, attrValue)
+        XCTAssertEqual(describe(range: range), "(3,8)")
+
+        XCTAssertNil(mutableAttrString.attribute(attrKey, at: 12, longestEffectiveRange: &range, in: NSRange(location: 3, length: 10)))
+        XCTAssertEqual(describe(range: range), "(11,2)")
+    }
+
+    func test_enumerateAttributeInRangeThatCutsARun() {
+        let attrKey = NSAttributedString.Key("attribute.placeholder.key")
+        let attrValue = "attribute.placeholder.value"
+        let otherKey = NSAttributedString.Key("attribute.other.key")
+        let attrString = NSMutableAttributedString(string: "Lorem ipsum dolor")
+        attrString.addAttribute(attrKey, value: attrValue, range: NSRange(location: 0, length: 11))
+        attrString.addAttribute(otherKey, value: "other", range: NSRange(location: 5, length: 3))
+        let enumerationRange = NSRange(location: 3, length: 10)
+
+        var rangeDescriptionString = ""
+        var attrDescriptionString = ""
+        attrString.enumerateAttribute(attrKey, in: enumerationRange) { attr, range, stop in
+            rangeDescriptionString.append(self.describe(range: range))
+            attrDescriptionString.append(self.describe(attr: attr))
+        }
+        XCTAssertEqual(rangeDescriptionString, "(3,8)(11,2)")
+        XCTAssertEqual(attrDescriptionString, "\(attrValue)|nil|")
+
+        rangeDescriptionString = ""
+        attrDescriptionString = ""
+        attrString.enumerateAttribute(attrKey, in: enumerationRange, options: [.reverse]) { attr, range, stop in
+            rangeDescriptionString.append(self.describe(range: range))
+            attrDescriptionString.append(self.describe(attr: attr))
+        }
+        XCTAssertEqual(rangeDescriptionString, "(11,2)(3,8)")
+        XCTAssertEqual(attrDescriptionString, "nil|\(attrValue)|")
+    }
+
     func test_enumerateAttributeWithName() {
         let string = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Phasellus consectetur et sem vitae consectetur. Nam venenatis lectus a laoreet blandit."
         
