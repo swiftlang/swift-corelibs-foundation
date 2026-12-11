@@ -487,24 +487,29 @@ open class NSMutableAttributedString : NSAttributedString {
     }
     
     open func replaceCharacters(in range: NSRange, with attrString: NSAttributedString) {
-        contents.replaceSubrange(Range(range, in: contents), with: attrString.contents)
+        if range.location == 0 && range.length == length {
+            // Replacing everything shares the other string's storage, as a copy does
+            contents = attrString.contents
+        } else {
+            contents.replaceSubrange(Range(range, in: contents), with: attrString.contents)
+        }
     }
     
+    // The edits below go through replaceCharacters(in:with:), so that a subclass that overrides it sees them, as on Darwin
     open func insert(_ attrString: NSAttributedString, at loc: Int) {
-        let offset = contents.utf16.index(contents.utf16.startIndex, offsetBy: loc)
-        contents.insert(attrString.contents, at: offset)
+        replaceCharacters(in: NSRange(location: loc, length: 0), with: attrString)
     }
     
     open func append(_ attrString: NSAttributedString) {
-        contents.append(attrString.contents)
+        replaceCharacters(in: NSRange(location: length, length: 0), with: attrString)
     }
     
     open func deleteCharacters(in range: NSRange) {
-        contents.characters.removeSubrange(Range(range, in: contents))
+        replaceCharacters(in: range, with: "")
     }
     
     open func setAttributedString(_ attrString: NSAttributedString) {
-        contents = attrString.contents
+        replaceCharacters(in: NSRange(location: 0, length: length), with: attrString)
     }
     
     open func beginEditing() {
