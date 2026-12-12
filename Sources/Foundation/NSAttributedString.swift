@@ -390,10 +390,13 @@ private extension NSAttributedString {
         if let ptr = rangeInfo.rangePointer {
             if rangeInfo.shouldFetchLongestEffectiveRange {
                 let searchRange = Range(rangeInfo.longestEffectiveRangeSearchRange!, in: contents)
-                let startIdx = contents[searchRange.lowerBound ..< run.range.lowerBound].runs.last(where: {
+                // The run may start before or end after the search range
+                let runStart = Swift.max(searchRange.lowerBound, run.range.lowerBound)
+                let runEnd = Swift.min(searchRange.upperBound, run.range.upperBound)
+                let startIdx = contents[searchRange.lowerBound ..< runStart].runs.last(where: {
                     $0.nsAttributes?[attrName] != value
                 })?.range.upperBound ?? searchRange.lowerBound
-                let endIdx = contents[run.range.upperBound ..< searchRange.upperBound].runs.first(where: {
+                let endIdx = contents[runEnd ..< searchRange.upperBound].runs.first(where: {
                     $0.nsAttributes?[attrName] != value
                 })?.range.lowerBound ?? searchRange.upperBound
                 let clippedStart = Swift.max(searchRange.lowerBound, startIdx)
