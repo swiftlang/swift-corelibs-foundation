@@ -23,19 +23,6 @@ add_library(CoreFoundation STATIC
     CFBinaryPList.c
     CFBitVector.c
     CFBuiltinConverters.c
-    CFBundle_Binary.c
-    CFBundle_DebugStrings.c
-    CFBundle_Executable.c
-    CFBundle_Grok.c
-    CFBundle_InfoPlist.c
-    CFBundle_Locale.c
-    CFBundle_Main.c
-    CFBundle_ResourceFork.c
-    CFBundle_Resources.c
-    CFBundle_SplitFileName.c
-    CFBundle_Strings.c
-    CFBundle_Tables.c
-    CFBundle.c
     CFBurstTrie.c
     CFCalendar_Enumerate.c
     CFCalendar.c
@@ -60,7 +47,6 @@ add_library(CoreFoundation STATIC
     CFOldStylePList.c
     CFPlatform.c
     CFPlatformConverters.c
-    CFPlugIn.c
     CFPreferences.c
     CFPropertyList.c
     CFRegularExpression.c

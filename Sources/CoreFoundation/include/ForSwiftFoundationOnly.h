@@ -248,6 +248,12 @@ struct _NSURLBridge {
     Boolean (*_Nonnull resourceIsReachable)(CFTypeRef url, CFErrorRef *error);
 };
 
+// Bundle is implemented in Swift, so CoreFoundation asks Foundation about the main bundle.
+struct _NSBundleBridge {
+    // Returns the identifier of the main bundle, retained, or NULL if it has none. NULL until Foundation sets it.
+    CFStringRef _Nullable (*_Nullable copyMainBundleIdentifier)(void);
+};
+
 struct _CFSwiftBridge {
     struct _NSObjectBridge NSObject;
     struct _NSArrayBridge NSArray;
@@ -264,6 +270,7 @@ struct _CFSwiftBridge {
     struct _NSNumberBridge NSNumber;
     struct _NSDataBridge NSData;
     struct _NSURLBridge NSURL;
+    struct _NSBundleBridge NSBundle;
 };
 
 struct _NSCFXMLBridgeStrong {
@@ -394,11 +401,6 @@ CF_CROSS_PLATFORM_EXPORT int _CFThreadGetName(char *_Nonnull buf, int length);
 CF_EXPORT _Nullable CFErrorRef CFReadStreamCopyError(CFReadStreamRef _Null_unspecified stream);
 
 CF_EXPORT _Nullable CFErrorRef CFWriteStreamCopyError(CFWriteStreamRef _Null_unspecified stream);
-
-CF_CROSS_PLATFORM_EXPORT CFStringRef _Nullable _CFBundleCopyExecutablePath(CFBundleRef bundle);
-CF_CROSS_PLATFORM_EXPORT bool _CFBundleSupportsFHSBundles(void);
-CF_CROSS_PLATFORM_EXPORT bool _CFBundleSupportsFreestandingBundles(void);
-CF_CROSS_PLATFORM_EXPORT CFStringRef _Nullable _CFBundleCopyLoadedImagePathForAddress(const void *p);
 
 CF_CROSS_PLATFORM_EXPORT CFStringRef __CFTimeZoneCopyDataVersionString(void);
 

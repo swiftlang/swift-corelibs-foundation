@@ -232,6 +232,13 @@ case "--xdgcheck":
 case "--getcwd":
     print(FileManager.default.currentDirectoryPath)
 
+case "--set-standard-default":
+    // Writes a value to the current application's defaults, so that a test can check which file holds them
+    UserDefaults.standard.set("value", forKey: "TestKey")
+    if !UserDefaults.standard.synchronize() {
+        exit(1)
+    }
+
 case "--echo-PWD":
     print(ProcessInfo.processInfo.environment["PWD"] ?? "")
 

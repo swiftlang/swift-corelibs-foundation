@@ -48,7 +48,6 @@
 
 #include "CFRunLoop.h"
 #include "CFSocket.h"
-#include "CFBundlePriv.h"
 
 
 CF_EXTERN_C_BEGIN
@@ -463,10 +462,6 @@ CF_INLINE CFMutableStringRef CFStringCreateMutableWithAppendBuffer(CFStringAppen
 
 #endif /* CF_INLINE */
 
-#if TARGET_OS_WIN32
-CF_EXPORT CFMutableStringRef _CFCreateApplicationRepositoryPath(CFAllocatorRef alloc, int nFolder);
-#endif
-
 #if DEPLOYMENT_RUNTIME_SWIFT
 #else
 CF_EXPORT CFTypeRef _CFTryRetain(CFTypeRef cf);
@@ -484,20 +479,13 @@ CF_EXPORT CFHashCode _CFNonObjCHash(CFTypeRef cf);
  and the default legacy script code and encoding, for the specified locale (or language) string.
  Returns false if CFLocale has no information about the given locale; otherwise may set
  *langCode and/or *regCode to -1 if there is no appropriate legacy value for the locale.
- This is a replacement for the CFBundle SPI CFBundleGetLocalizationInfoForLocalization (which was intended to be temporary and transitional);
- this function is more up-to-date in its handling of locale strings, and is in CFLocale where this functionality should belong. Compared
- to CFBundleGetLocalizationInfoForLocalization, this function does not specially interpret a NULL localeIdentifier to mean use the single most
- preferred localization in the current context (this function returns NO for a NULL localeIdentifier); and in this function
- langCode, regCode, and scriptCode are all SInt16* (not SInt32* like the equivalent parameters in CFBundleGetLocalizationInfoForLocalization).
+ A NULL localeIdentifier is not interpreted as the most preferred localization: this function returns false for it. langCode, regCode and
+ scriptCode are all SInt16*.
 */
 CF_EXPORT
 Boolean CFLocaleGetLanguageRegionEncodingForLocaleIdentifier(CFStringRef localeIdentifier, LangCode *langCode, RegionCode *regCode, ScriptCode *scriptCode, CFStringEncoding *stringEncoding);
 
 CF_EXPORT void _CFCalendarResetCurrent(void);
-
-#if TARGET_OS_WIN32
-CF_EXPORT CFMutableStringRef _CFCreateApplicationRepositoryPath(CFAllocatorRef alloc, int nFolder);
-#endif
 
 
 #if (TARGET_OS_MAC && !(TARGET_OS_IPHONE || TARGET_OS_LINUX)) || TARGET_OS_IPHONE
@@ -553,16 +541,6 @@ CF_EXPORT CFSetRef _CFPropertyListCopyTopLevelKeys(CFAllocatorRef allocator, CFD
 
 // Returns 'true' if the given 'data' can be determined to be a valid property list. If possible (right now, this means binary plist only) it does this without maintaining the entire object graph for lower overall memory usage.
 CF_EXPORT bool _CFPropertyListValidateData(CFDataRef data, CFTypeID *outTopLevelTypeID) API_AVAILABLE(macos(10.15), ios(13.0), watchos(6.0), tvos(13.0));
-
-// Returns a subset of a bundle's Info.plist. The keyPaths follow the same rules as above CFPropertyList function. This function takes platform and product keys into account.
-typedef CF_OPTIONS(CFOptionFlags, _CFBundleFilteredPlistOptions) {
-    _CFBundleFilteredPlistMemoryMapped = 1
-} API_AVAILABLE(macos(10.8), ios(6.0), watchos(2.0), tvos(9.0));
-
-#if !TARGET_OS_WASI
-CF_EXPORT CFPropertyListRef _CFBundleCreateFilteredInfoPlist(CFBundleRef bundle, CFSetRef keyPaths, _CFBundleFilteredPlistOptions options) API_AVAILABLE(macos(10.8), ios(6.0), watchos(2.0), tvos(9.0));
-CF_EXPORT CFPropertyListRef _CFBundleCreateFilteredLocalizedInfoPlist(CFBundleRef bundle, CFSetRef keyPaths, CFStringRef localizationName, _CFBundleFilteredPlistOptions options) API_AVAILABLE(macos(10.8), ios(6.0), watchos(2.0), tvos(9.0));
-#endif
 
 #if TARGET_OS_WIN32
 CF_EXPORT CFStringRef _CFGetWindowsAppleAppDataDirectory(void);

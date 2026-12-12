@@ -7,6 +7,11 @@
 // See http://swift.org/CONTRIBUTORS.txt for the list of Swift project authors
 //
 
+#if !DARWIN_COMPATIBILITY_TESTS
+// For _supportsFHSBundles, _supportsFreestandingBundles and init?(_executableURL:)
+@_spi(SwiftCorelibsFoundation) import FoundationInternationalization
+#endif
+
 #if NS_FOUNDATION_ALLOWS_TESTABLE_IMPORT
     #if canImport(SwiftFoundation) && !DEPLOYMENT_RUNTIME_OBJC
         @testable import SwiftFoundation
@@ -395,9 +400,6 @@ class TestBundle : XCTestCase {
         #endif
         
         XCTAssertNil(bundle.path(forAuxiliaryExecutable: "no_such_file"))
-        #if !DARWIN_COMPATIBILITY_TESTS
-        XCTAssertNil(bundle.appStoreReceiptURL)
-        #endif
     }
     
     func test_resources() {

@@ -20,7 +20,6 @@
 #include "CFInternal.h"
 #include "CFRuntime_Internal.h"
 #include "CFPreferences.h"
-#include "CFBundle_Internal.h"
 #include "CFLocaleInternal.h"
 #include <stdatomic.h>
 #if TARGET_OS_MAC || TARGET_OS_WIN32 || TARGET_OS_LINUX || TARGET_OS_BSD || TARGET_OS_WASI
@@ -567,82 +566,6 @@ CFStringRef _CFLocaleCreateLocaleIdentifierByReplacingLanguageCodeAndScriptCode(
 
 static CFArrayRef _CFLocaleCopyPreferredLanguagesFromPrefs(CFArrayRef languagesArray);
 
-/// Creates a new locale identifier by identifying the most preferred localization (using `availableLocalizations` and `preferredLanguages`) and then creating a locale based on the most preferred localization, while retaining any relevant attributes from `preferredLocaleID`, e.g. if `availableLocalizations` is `[ "en", "fr", "de" ]`, `preferredLanguages` is `[ "ar-AE", "en-AE" ]`, `preferredLocaleID` is `ar_AE@numbers=arab;calendar=islamic-civil`, it will return `en_AE@calendar=islamic-civil`, i.e. the language will be matched to `en` since that’s the only available localization that matches, `calendar` will be retained since it’s language-agnostic, but `numbers` will be discarded because the `arab` numbering system is not valid for `en`.
-static CFStringRef _CFLocaleCreateLocaleIdentifierForAvailableLocalizations(CFArrayRef availableLocalizations, CFArrayRef preferredLanguages, CFStringRef preferredLocaleID, CFArrayRef *outCanonicalizedPreferredLanguages) {
-    CFStringRef result = NULL;
-    if (availableLocalizations && CFArrayGetCount(availableLocalizations) > 0 &&
-        preferredLanguages && CFArrayGetCount(preferredLanguages) > 0 &&
-        preferredLocaleID && CFStringGetLength(preferredLocaleID) > 0)
-    {
-        CFArrayRef canonicalizedPreferredLanguages = _CFLocaleCopyPreferredLanguagesFromPrefs(preferredLanguages);
-
-        // Combine `availableLocalizations` with `preferredLanguages` to get `preferredLocalizations`, whose #0 object indicates the localization that the app is current launched in.
-        CFArrayRef preferredLocalizations = NULL; {
-            // Since `availableLocalizations` can contains legacy lproj names such as `English`, `French`, etc. we need to canonicalize these into language identifiers such as `en`, `fr`, etc. Otherwise the logic that later compares these to language identifiers will fail. (<rdar://problem/37141123>)
-            CFArrayRef canonicalizedAvailableLocalizations = _CFLocaleCopyPreferredLanguagesFromPrefs(availableLocalizations);
-            if (canonicalizedAvailableLocalizations) {
-                preferredLocalizations = CFBundleCopyLocalizationsForPreferences(canonicalizedAvailableLocalizations, canonicalizedPreferredLanguages);
-                CFRelease(canonicalizedAvailableLocalizations);
-            }
-        }
-        
-        if (preferredLocalizations && CFArrayGetCount(preferredLocalizations) > 0) {
-            // If we didn't find an overlap, we go with the preferred locale of the bundle.
-            CFStringRef preferredLocalization = CFArrayGetValueAtIndex(preferredLocalizations, 0);
-            if (preferredLocalization) {
-                // The goal here is to preserve all of the overrides present in the value stored in AppleLocale (e.g. "@calendar=buddhist")
-                CFStringRef preferredLocaleLanguageID = _CFLocaleCopyLanguageIdentifierWithScriptCodeForLocaleIdentifier(preferredLocaleID);
-                CFStringRef preferredLocalizationLanguageID = _CFLocaleCopyLanguageIdentifierWithScriptCodeForLocaleIdentifier(preferredLocalization);
-                if (preferredLocaleLanguageID && preferredLocalizationLanguageID) {
-                    if (CFEqual(preferredLocaleLanguageID, preferredLocalizationLanguageID)) {
-                        result = CFRetain(preferredLocaleID);
-                    } else {
-                        result = _CFLocaleCreateLocaleIdentifierByReplacingLanguageCodeAndScriptCode(preferredLocalization, preferredLocaleID);
-                    }
-                }
-                if (preferredLocaleLanguageID) { CFRelease(preferredLocaleLanguageID); }
-                if (preferredLocalizationLanguageID) { CFRelease(preferredLocalizationLanguageID); }
-            }
-            
-        }
-        if (preferredLocalizations) { CFRelease(preferredLocalizations); }
-        if (outCanonicalizedPreferredLanguages) {
-            *outCanonicalizedPreferredLanguages = canonicalizedPreferredLanguages;
-        } else if (canonicalizedPreferredLanguages) {
-            CFRelease(canonicalizedPreferredLanguages);
-        }
-    }
-    return result;
-}
-
-CFLocaleRef _CFLocaleCreateLikeCurrentWithBundleLocalizations(CFArrayRef availableLocalizations, Boolean allowsMixedLocalizations) {
-    CFLocaleRef locale = NULL;
-    
-    if (allowsMixedLocalizations) {
-        locale = _CFLocaleCopyPreferred();
-    } else {
-        CFArrayRef preferredLanguages = CFLocaleCopyPreferredLanguages();
-        CFStringRef preferredLocaleID = CFPreferencesCopyAppValue(CFSTR("AppleLocale"), kCFPreferencesCurrentApplication);
-        
-        CFStringRef identifier = _CFLocaleCreateLocaleIdentifierForAvailableLocalizations(availableLocalizations, preferredLanguages, preferredLocaleID, NULL);
-        if (identifier) {
-            locale = CFLocaleCreate(kCFAllocatorSystemDefault, identifier);
-        }
-        
-        if (identifier) {
-            CFRelease(identifier);
-        }
-        if (preferredLocaleID) {
-            CFRelease(preferredLocaleID);
-        }
-        if (preferredLanguages) {
-            CFRelease(preferredLanguages);
-        }
-    }
-    
-    return locale;
-}
-
 static CFLocaleRef _CFLocaleCopyCurrentGuts(CFStringRef name, Boolean useCache, CFDictionaryRef overridePrefs, Boolean disableBundleMatching) {
     /*
      NOTE: calling any CFPreferences function, or any function which calls into a CFPreferences function, *except* for __CFXPreferencesCopyCurrentApplicationStateWithDeadlockAvoidance (and accepting backstop values if its outparam is false), will deadlock. This is because CFPreferences calls os_log_*, which calls -descriptionWithLocale:, which calls CFLocaleCopyCurrent.
@@ -1188,24 +1111,7 @@ _CFLocaleCalendarDirection _CFLocaleGetCalendarDirection(void) {
     if (keyExistsAndHasValidFormat) {
         calendarDirection = calendarIsRightToLeft ? _kCFLocaleCalendarDirectionRightToLeft : _kCFLocaleCalendarDirectionLeftToRight;
     } else {
-        // If there was no default set, return the directionality of the effective language,
-        // except for Hebrew, where the default should be LTR
-        CFBundleRef mainBundle = CFBundleGetMainBundle();
-        CFArrayRef bundleLocalizations = CFBundleCopyBundleLocalizations(mainBundle);
-
-        if (NULL != bundleLocalizations) {
-            CFArrayRef effectiveLocalizations = CFBundleCopyPreferredLocalizationsFromArray(bundleLocalizations);
-            CFStringRef effectiveLocale = CFArrayGetValueAtIndex(effectiveLocalizations, 0);
-            CFDictionaryRef effectiveLocaleComponents = CFLocaleCreateComponentsFromLocaleIdentifier(kCFAllocatorDefault, effectiveLocale);
-            CFStringRef effectiveLanguage = CFDictionaryGetValue(effectiveLocaleComponents, kCFLocaleLanguageCodeKey);
-            if (NULL != effectiveLanguage) {
-                CFLocaleLanguageDirection effectiveLanguageDirection = CFLocaleGetLanguageCharacterDirection(effectiveLanguage);
-                calendarDirection = (effectiveLanguageDirection == kCFLocaleLanguageDirectionRightToLeft) ? _kCFLocaleCalendarDirectionRightToLeft : _kCFLocaleCalendarDirectionLeftToRight;
-            }
-            CFRelease(effectiveLocaleComponents);
-            CFRelease(effectiveLocalizations);
-            CFRelease(bundleLocalizations);
-        }
+        // Without a default, the calendar is left to right
     }
     return calendarDirection;
 #else
