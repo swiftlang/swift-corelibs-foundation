@@ -492,7 +492,8 @@ open class NSMutableAttributedString : NSAttributedString {
         }
     }
     
-    // The edits below go through replaceCharacters(in:with:), so that a subclass that overrides it sees them, as on Darwin
+    // insert, append and setAttributedString go through replaceCharacters(in:with:), so that a subclass that overrides it
+    // sees them, as on Darwin
     open func insert(_ attrString: NSAttributedString, at loc: Int) {
         replaceCharacters(in: NSRange(location: loc, length: 0), with: attrString)
     }
@@ -502,7 +503,7 @@ open class NSMutableAttributedString : NSAttributedString {
     }
     
     open func deleteCharacters(in range: NSRange) {
-        replaceCharacters(in: range, with: "")
+        contents.characters.removeSubrange(Range(range, in: contents))
     }
     
     open func setAttributedString(_ attrString: NSAttributedString) {

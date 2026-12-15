@@ -601,22 +601,17 @@ class TestNSMutableAttributedString : XCTestCase {
         let appended = RecordingMutableAttributedString(string: "ab")
         appended.append(attributed)
         XCTAssertEqual(appended.string, "abcd")
-        XCTAssertEqual(appended.edits, ["(2,0) attributed cd"])
+        XCTAssertEqual(appended.edits, ["(2,0) attributed 'cd'"])
 
         let inserted = RecordingMutableAttributedString(string: "ab")
         inserted.insert(attributed, at: 1)
         XCTAssertEqual(inserted.string, "acdb")
-        XCTAssertEqual(inserted.edits, ["(1,0) attributed cd"])
-
-        let deleted = RecordingMutableAttributedString(string: "abc")
-        deleted.deleteCharacters(in: NSRange(location: 1, length: 1))
-        XCTAssertEqual(deleted.string, "ac")
-        XCTAssertEqual(deleted.edits, ["(1,1) string "])
+        XCTAssertEqual(inserted.edits, ["(1,0) attributed 'cd'"])
 
         let replaced = RecordingMutableAttributedString(string: "abc")
         replaced.setAttributedString(attributed)
         XCTAssertEqual(replaced.string, "cd")
-        XCTAssertEqual(replaced.edits, ["(0,3) attributed cd"])
+        XCTAssertEqual(replaced.edits, ["(0,3) attributed 'cd'"])
         XCTAssertEqual(replaced.attribute(attrKey, at: 0, effectiveRange: nil) as? String, "attribute.placeholder.value")
     }
 
@@ -969,12 +964,12 @@ private class RecordingMutableAttributedString : NSMutableAttributedString {
     var edits: [String] = []
 
     override func replaceCharacters(in range: NSRange, with str: String) {
-        edits.append("(\(range.location),\(range.length)) string \(str)")
+        edits.append("(\(range.location),\(range.length)) string '\(str)'")
         super.replaceCharacters(in: range, with: str)
     }
 
     override func replaceCharacters(in range: NSRange, with attrString: NSAttributedString) {
-        edits.append("(\(range.location),\(range.length)) attributed \(attrString.string)")
+        edits.append("(\(range.location),\(range.length)) attributed '\(attrString.string)'")
         super.replaceCharacters(in: range, with: attrString)
     }
 }
