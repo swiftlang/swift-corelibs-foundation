@@ -399,6 +399,9 @@ void _CFRegularExpressionEnumerateMatchesInString(_CFRegularExpressionRef regexO
     regex = prepareRegularExpression(regexObj->regex, (int32_t *)&regexObj->_checkout, string, range, stackBuffer, (const void *)&context, reportProgress, anchored, transparentBounds, nonAnchoringBounds, &offset, &bufferToFree, &utextToFree, &checkedOutRegex);
     CFIndex numberOfCaptureGroups = _CFRegularExpressionGetNumberOfCaptureGroups(regexObj);
     if (regex) {
+        if (anchored) {
+            context.anchorIndex = range.location - offset;
+        }
         while (uregex_findNext(regex, &errorCode) && U_SUCCESS(errorCode) && !stop && !context.stoppedByClient && !context.hitAnchorLimit) {
             if (anchored) {
                 if (uregex_start64(regex, 0, &errorCode) > (int64_t)context.anchorIndex) break;
