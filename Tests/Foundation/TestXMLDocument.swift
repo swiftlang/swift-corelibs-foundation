@@ -316,6 +316,31 @@ class TestXMLDocument : LoopbackServerTest {
         XCTAssertNil(attr.uri)
     }
 
+    func test_elementURICanBeCleared() throws {
+        let element = XMLElement(name: "a", uri: "http://example.com")
+        XCTAssertEqual(element.uri, "http://example.com")
+
+        element.uri = nil
+        XCTAssertNil(element.uri)
+        XCTAssertEqual(element.xmlString, "<a></a>")
+    }
+
+    func test_documentWithoutEncodingOrURL() throws {
+        let doc = XMLDocument(rootElement: nil)
+        XCTAssertNil(doc.characterEncoding)
+        XCTAssertNil(doc.uri)
+
+        let parsed = try XMLDocument(xmlString: "<root/>", options: [])
+        _ = parsed.characterEncoding
+        XCTAssertNil(parsed.uri)
+    }
+
+    func test_dtdMissingNotationDeclaration() throws {
+        let dtd = try XMLDTD(data: Data("<!NOTATION foo SYSTEM 'bar'>".utf8), options: [])
+        XCTAssertEqual(dtd.notationDeclaration(forName: "foo")?.name, "foo")
+        XCTAssertNil(dtd.notationDeclaration(forName: "missing"))
+    }
+
     func test_comments() {
         let element = XMLElement(name: "root")
         let comment = XMLNode.comment(withStringValue:"Here is a comment") as! XMLNode
