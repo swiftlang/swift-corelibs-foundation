@@ -18,6 +18,7 @@ add_library(Foundation
     Boxing.swift
     Bridging.swift
     Bundle.swift
+    Bundle+Macro.swift
     ByteCountFormatter.swift
     CGFloat.swift
     DateComponents.swift
