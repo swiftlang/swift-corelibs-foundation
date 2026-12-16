@@ -25,6 +25,24 @@ class TestTimer : XCTestCase {
         XCTAssert(timer.isValid)
     }
     
+    func test_timerWithTimeIntervalFirstFiresAfterTheInterval() {
+        let interval: TimeInterval = 10
+        for repeats in [false, true] {
+            let fired = Atomic(false)
+            let start = Date()
+            let timer = Timer(timeInterval: interval, repeats: repeats) { _ in
+                fired.store(true, ordering: .relaxed)
+            }
+            XCTAssertGreaterThanOrEqual(timer.fireDate.timeIntervalSince(start), interval - 0.001, "repeats: \(repeats)")
+
+            let runLoop = RunLoop.current
+            runLoop.add(timer, forMode: .default)
+            runLoop.run(until: Date(timeIntervalSinceNow: 0.05))
+            timer.invalidate()
+            XCTAssertFalse(fired.load(ordering: .relaxed), "repeats: \(repeats)")
+        }
+    }
+
     func test_timerTickOnce() {
         let flag = Atomic(false)
         
