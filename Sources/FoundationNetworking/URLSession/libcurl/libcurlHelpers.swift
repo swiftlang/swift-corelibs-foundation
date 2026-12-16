@@ -47,7 +47,7 @@ internal let usingThreadSafeSSLLibrary: Bool = {
 private let _sslOperationLock = Mutex(())
 
 /// Executes the given function, locking only if the SSL library is not thread-safe.
-internal func lockingForSSLLibraryIfNeeded<T, E: Error>(_ body: () throws(E) -> T) throws(E) -> T {
+internal func lockingForSSLLibraryIfNeeded<T, E: Error>(_ body: () throws(E) -> sending T) throws(E) -> T {
     if usingThreadSafeSSLLibrary {
         return try body()
     }
