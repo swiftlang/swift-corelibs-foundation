@@ -25,18 +25,14 @@ extension CFURL {
         let base = CFURLGetBaseURL(self)?._swiftObject
         return URL(string: string, relativeTo: base)!
     }
-
-    internal var _nsObject: NSURL {
-        return NSURL(_url: _swiftObject)
-    }
 }
 
 extension CFArray {
-    /// Converts an array of `CFURL` to `NSURL`.
-    internal var _urlArray: [NSURL] {
+    /// Converts an array of `CFURL` to `URL`.
+    internal var _urlArray: [URL] {
         let count = CFArrayGetCount(self)
         return (0..<count).map { index in
-            unsafeBitCast(CFArrayGetValueAtIndex(self, index), to: CFURL.self)._nsObject
+            unsafeBitCast(CFArrayGetValueAtIndex(self, index), to: CFURL.self)._swiftObject
         }
     }
 }

@@ -493,6 +493,10 @@ class TestBundle : XCTestCase {
             let worldResources = bundle.urls(forResourcesWithExtension: "world", subdirectory: nil)
             XCTAssertNotNil(worldResources)
             XCTAssertEqual(worldResources?.count, 2)
+            XCTAssertEqual(worldResources?.map(\.pathExtension), ["world", "world"])
+
+            let subDirResources = Bundle.urls(forResourcesWithExtension: _type, subdirectory: _subDirectory, in: bundle.bundleURL)
+            XCTAssertEqual(subDirResources?.map(\.lastPathComponent), ["\(_main).\(_type)"])
             
             let path = bundle.path(forResource: _main, ofType: _type, inDirectory: _subDirectory)
             XCTAssertNotNil(path)
