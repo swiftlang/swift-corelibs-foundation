@@ -236,7 +236,7 @@ CF_PRIVATE CFURLRef _CFURLCreateResolvedDirectoryWithString(CFAllocatorRef alloc
         int fd = open(absolutePathCString, O_RDONLY);
         if (fd > 0) {
             char resolvedPathCString[PATH_MAX];
-            if (_CFGetPathFromFileDescriptor(fd, resolvedPathCString)) {
+            if (!_CFGetPathFromFileDescriptor(fd, resolvedPathCString)) {
                 os_log_error(_CFBundleResourceLogger(), "Unable to resolve directory (%d)", errno);
                 close(fd);
             } else {
