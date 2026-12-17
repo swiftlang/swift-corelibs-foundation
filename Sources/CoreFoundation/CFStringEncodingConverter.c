@@ -178,7 +178,7 @@ static CFIndex __CFDefaultToBytesFallbackProc(const UniChar *characters, CFIndex
         *usedByteLen = __CFToASCIILatin1Fallback(*characters, bytes, maxByteLen);
         return 1;
     } else if (*characters >= kSurrogateHighStart && *characters <= kSurrogateLowEnd) {
-        processCharLen = (numChars > 1 && *characters <= kSurrogateLowStart && *(characters + 1) >= kSurrogateLowStart && *(characters + 1) <= kSurrogateLowEnd ? 2 : 1);
+        processCharLen = (numChars > 1 && *characters <= kSurrogateHighEnd && *(characters + 1) >= kSurrogateLowStart && *(characters + 1) <= kSurrogateLowEnd ? 2 : 1);
     } else if (CFUniCharIsMemberOf(*characters, kCFUniCharWhitespaceCharacterSet)) {
         byte = ' ';
     } else if (CFUniCharIsMemberOf(*characters, kCFUniCharWhitespaceAndNewlineCharacterSet)) {
