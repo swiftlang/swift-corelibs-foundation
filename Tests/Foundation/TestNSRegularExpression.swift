@@ -387,4 +387,17 @@ class TestNSRegularExpression : XCTestCase {
         }
     }
 
+    func test_anchoredMatchInSubrange() throws {
+        let regex = try NSRegularExpression(pattern: "b")
+
+        let unanchored = NSRange(location: 2, length: 3)
+        XCTAssertNil(regex.firstMatch(in: "xxaab", options: .anchored, range: unanchored))
+        XCTAssertEqual(regex.numberOfMatches(in: "xxaab", options: .anchored, range: unanchored), 0)
+        XCTAssertEqual(regex.rangeOfFirstMatch(in: "xab", options: .anchored, range: NSRange(location: 1, length: 2)).location, NSNotFound)
+
+        let anchored = try XCTUnwrap(regex.firstMatch(in: "xxbab", options: .anchored, range: NSRange(location: 2, length: 3)))
+        XCTAssertEqual(anchored.range, NSRange(location: 2, length: 1))
+        XCTAssertEqual(regex.numberOfMatches(in: "xxbab", options: .anchored, range: NSRange(location: 2, length: 3)), 1)
+    }
+
 }
