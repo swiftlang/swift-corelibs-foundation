@@ -319,7 +319,8 @@ open class UserDefaults: NSObject {
             
             set(url.path._nsObject, forKey: defaultName)
         } else {
-            set(nil, forKey: defaultName)
+            // A bare `nil` would pick this overload again; `set(_: Any?, forKey:)` removes the value.
+            set(nil as Any?, forKey: defaultName)
         }
     }
     

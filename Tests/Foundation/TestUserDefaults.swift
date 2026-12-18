@@ -206,6 +206,33 @@ class TestUserDefaults : XCTestCase {
 		XCTAssertEqual(defaults.url(forKey: "key1"), URL(fileURLWithPath: "/hello/world"))
 	}
 
+	func test_setNilURLRemovesValue() {
+		// Counts the calls, and stops a runaway recursion so that it fails the test instead of overflowing the stack.
+		class CountingDefaults: UserDefaults {
+			var urlCalls = 0
+			override func set(_ url: URL?, forKey defaultName: String) {
+				urlCalls += 1
+				guard urlCalls <= 10 else { return }
+				super.set(url, forKey: defaultName)
+			}
+		}
+		let suite = "org.swift.TestUserDefaults.\(UUID().uuidString)"
+		guard let defaults = CountingDefaults(suiteName: suite) else {
+			XCTFail("Could not create the suite \(suite)")
+			return
+		}
+		defer { defaults.removePersistentDomain(forName: suite) }
+
+		defaults.set(URL(fileURLWithPath: "/hello/world"), forKey: "nilURLKey")
+		XCTAssertEqual(defaults.url(forKey: "nilURLKey"), URL(fileURLWithPath: "/hello/world"))
+
+		// A bare `nil` picks set(_: URL?, forKey:), which must remove the value.
+		defaults.urlCalls = 0
+		defaults.set(nil, forKey: "nilURLKey")
+		XCTAssertEqual(defaults.urlCalls, 1)
+		XCTAssertNil(defaults.object(forKey: "nilURLKey"))
+	}
+
 	func test_setValue_NSData() {
 		let defaults = UserDefaults.standard
 		let bytes = [0, 1, 2, 3, 4] as [UInt8]
