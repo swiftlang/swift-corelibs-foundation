@@ -222,7 +222,11 @@ open class Thread : NSObject {
     }
 
     internal var _main: () -> Void = {}
-    private var _thread: _swift_CFThreadRef? = nil
+    internal private(set) var _thread: _swift_CFThreadRef? = nil
+#if os(Windows)
+    // Whether `_thread` was created by `start()` and is ours to close, rather than wrapping an existing thread.
+    private var _ownsThreadHandle = false
+#endif
 
 #if os(Windows) && !CYGWIN
     private class NonexportedAttrStorage {
@@ -291,7 +295,19 @@ open class Thread : NSObject {
             return _CFThreadCreate(self._attr, NSThreadStart, $0)
         }
 #endif
+#if os(Windows)
+        _ownsThreadHandle = _thread != nil
+#endif
     }
+
+#if os(Windows)
+    deinit {
+        // The handle from `_beginthreadex` stays open after the thread ends until it is closed.
+        if _ownsThreadHandle, let thread = _thread {
+            CloseHandle(thread)
+        }
+    }
+#endif
 
     open func main() {
         _main()
