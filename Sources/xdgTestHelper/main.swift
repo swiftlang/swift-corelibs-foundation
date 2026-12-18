@@ -44,7 +44,7 @@ class XDGCheck {
         guard let simpleCookie = HTTPCookie(properties: properties) else {
             exit(HelperCheckStatus.cookieStorageNil.rawValue)
         }
-        guard let rawValue = getenv("XDG_DATA_HOME"), let xdg_data_home = String(utf8String: rawValue) else {
+        guard let rawValue = getenv("XDG_DATA_HOME"), let xdg_data_home = String(validatingCString: rawValue) else {
             exit(HelperCheckStatus.fail.rawValue)
         }
 
