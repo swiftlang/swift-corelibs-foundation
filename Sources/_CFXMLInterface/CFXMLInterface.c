@@ -430,12 +430,32 @@ CFStringRef _CFXMLNodeCopyURI(_CFXMLNodePtr node) {
         case XML_DOCUMENT_NODE:
         {
             xmlDocPtr doc = (xmlDocPtr)node;
+            if (doc->URL == NULL) {
+                return NULL;
+            }
             return __CFSwiftXMLParserBridgeCF.CFStringCreateWithCString(NULL, (const char*)doc->URL, kCFStringEncodingUTF8);
         }
 
         default:
             return NULL;
     }
+}
+
+static bool _namespaceUsedInSubtree(xmlNodePtr node, xmlNsPtr ns) {
+    for (xmlAttrPtr attr = node->properties; attr != NULL; attr = attr->next) {
+        if (attr->ns == ns) {
+            return true;
+        }
+    }
+    for (xmlNodePtr child = node->children; child != NULL; child = child->next) {
+        if (child->type != XML_ELEMENT_NODE) {
+            continue;
+        }
+        if (child->ns == ns || _namespaceUsedInSubtree(child, ns)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void _CFXMLNodeSetURI(_CFXMLNodePtr node, const unsigned char* URI) {
@@ -456,10 +476,26 @@ void _CFXMLNodeSetURI(_CFXMLNodePtr node, const unsigned char* URI) {
         case XML_ELEMENT_NODE:
 
             if (!URI) {
-                if (nodePtr->nsDef) {
-                    xmlFree(nodePtr->nsDef);
+                xmlNsPtr oldNs = nodePtr->ns;
+                xmlSetNs(nodePtr, NULL);
+
+                if (oldNs == NULL || oldNs->prefix != NULL || _namespaceUsedInSubtree(nodePtr, oldNs)) {
+                    return;
                 }
-                nodePtr->nsDef = NULL;
+
+                if (nodePtr->nsDef == oldNs) {
+                    nodePtr->nsDef = oldNs->next;
+                    xmlFreeNs(oldNs);
+                    return;
+                }
+
+                for (xmlNsPtr ns = nodePtr->nsDef; ns != NULL; ns = ns->next) {
+                    if (ns->next == oldNs) {
+                        ns->next = oldNs->next;
+                        xmlFreeNs(oldNs);
+                        return;
+                    }
+                }
                 return;
             }
 
@@ -766,6 +802,9 @@ void _CFXMLDocSetRootElement(_CFXMLDocPtr doc, _CFXMLNodePtr node) {
 }
 
 CFStringRef _CFXMLDocCopyCharacterEncoding(_CFXMLDocPtr doc) {
+    if (((xmlDocPtr)doc)->encoding == NULL) {
+        return NULL;
+    }
     return __CFSwiftXMLParserBridgeCF.CFStringCreateWithCString(NULL, (const char*)((xmlDocPtr)doc)->encoding, kCFStringEncodingUTF8);
 }
 
@@ -1276,6 +1315,9 @@ _CFXMLDTDNodePtr _Nullable _CFXMLDTDGetAttributeDesc(_CFXMLDTDPtr dtd, const uns
 
 _CFXMLDTDNodePtr _Nullable _CFXMLDTDGetNotationDesc(_CFXMLDTDPtr dtd, const unsigned char* name) {
     xmlNotationPtr notation = xmlGetDtdNotationDesc(dtd, name);
+    if (notation == NULL) {
+        return NULL;
+    }
     _cfxmlNotation *notationPtr = calloc(sizeof(_cfxmlNotation), 1);
     notationPtr->type = XML_NOTATION_NODE;
     notationPtr->notation = notation;
