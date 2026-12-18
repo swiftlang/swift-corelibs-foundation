@@ -102,4 +102,76 @@ class TestTimer : XCTestCase {
         XCTAssertTrue(flag)
     }
 
+    // Reports through `onDeinit` when the timer's block, which captures it, is released.
+    private final class Canary: Sendable {
+        let onDeinit: @Sendable () -> Void
+        init(_ onDeinit: @escaping @Sendable () -> Void) { self.onDeinit = onDeinit }
+        deinit { onDeinit() }
+        func touch() {}
+    }
+
+    // Runs the current run loop until `condition` holds or `timeout` passes.
+    private func runRunLoop(until condition: () -> Bool, timeout: TimeInterval = 5) {
+        let deadline = Date(timeIntervalSinceNow: timeout)
+        while !condition() && Date() < deadline {
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.01))
+        }
+    }
+
+    func test_timerInvalidateReleasesTimerAndBlock() {
+        // Only mutated on this thread
+        nonisolated(unsafe) var released = false
+        weak var weakTimer: Timer?
+        do {
+            let canary = Canary { released = true }
+            let timer = Timer(timeInterval: 3600, repeats: true) { _ in canary.touch() }
+            RunLoop.current.add(timer, forMode: .default)
+            weakTimer = timer
+            timer.invalidate()
+        }
+        runRunLoop(until: { released && weakTimer == nil }, timeout: 0.5)
+        XCTAssertTrue(released, "The block's captures outlived the invalidated timer")
+        XCTAssertNil(weakTimer, "The invalidated timer was not freed")
+    }
+
+    func test_scheduledTimerLivesUntilInvalidated() {
+        // Only mutated on this thread
+        nonisolated(unsafe) var released = false
+        nonisolated(unsafe) var ticks = 0
+        do {
+            let canary = Canary { released = true }
+            // The caller keeps no reference: the run loop keeps the timer alive.
+            _ = Timer.scheduledTimer(withTimeInterval: 0.01, repeats: true) { timer in
+                canary.touch()
+                ticks += 1
+                if ticks == 2 {
+                    timer.invalidate()
+                }
+                // The timer stays usable for the rest of its own callout.
+                XCTAssertEqual(timer.isValid, ticks < 2)
+            }
+        }
+        XCTAssertFalse(released, "A scheduled timer must keep its block until it is invalidated")
+        runRunLoop(until: { released })
+        XCTAssertEqual(ticks, 2)
+        XCTAssertTrue(released, "The block's captures outlived the invalidated timer")
+    }
+
+    func test_nonRepeatingTimerReleasesBlockAfterFiring() {
+        // Only mutated on this thread
+        nonisolated(unsafe) var released = false
+        nonisolated(unsafe) var fired = false
+        do {
+            let canary = Canary { released = true }
+            _ = Timer.scheduledTimer(withTimeInterval: 0.01, repeats: false) { _ in
+                canary.touch()
+                fired = true
+            }
+        }
+        XCTAssertFalse(released, "A scheduled timer must keep its block until it fires")
+        runRunLoop(until: { fired && released })
+        XCTAssertTrue(fired)
+        XCTAssertTrue(released, "The block's captures outlived the fired non-repeating timer")
+    }
+
 }
