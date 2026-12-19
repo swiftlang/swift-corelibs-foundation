@@ -268,8 +268,8 @@ open class Bundle: NSObject, @unchecked Sendable {
         return CFBundleCopyResourceURLInDirectory(bundleURL._cfObject, name?._cfObject, ext?._cfObject, subpath?._cfObject)._swiftObject
     }
     
-    open class func urls(forResourcesWithExtension ext: String?, subdirectory subpath: String?, in bundleURL: NSURL) -> [NSURL]? {
-        return CFBundleCopyResourceURLsOfTypeInDirectory(bundleURL._url._cfObject, ext?._cfObject, subpath?._cfObject)._urlArray
+    open class func urls(forResourcesWithExtension ext: String?, subdirectory subpath: String?, in bundleURL: URL) -> [URL]? {
+        return CFBundleCopyResourceURLsOfTypeInDirectory(bundleURL._cfObject, ext?._cfObject, subpath?._cfObject)._urlArray
     }
     
     // -----------------------------------------------------------------------------------
@@ -296,11 +296,11 @@ open class Bundle: NSObject, @unchecked Sendable {
         return CFBundleCopyResourceURLForLocalization(_bundle, name?._cfObject, ext?._cfObject, subpath?._cfObject, localizationName?._cfObject)?._swiftObject
     }
     
-    open func urls(forResourcesWithExtension ext: String?, subdirectory subpath: String?) -> [NSURL]? {
+    open func urls(forResourcesWithExtension ext: String?, subdirectory subpath: String?) -> [URL]? {
         return CFBundleCopyResourceURLsOfType(_bundle, ext?._cfObject, subpath?._cfObject)?._urlArray
     }
     
-    open func urls(forResourcesWithExtension ext: String?, subdirectory subpath: String?, localization localizationName: String?) -> [NSURL]? {
+    open func urls(forResourcesWithExtension ext: String?, subdirectory subpath: String?, localization localizationName: String?) -> [URL]? {
         return CFBundleCopyResourceURLsOfTypeForLocalization(_bundle, ext?._cfObject, subpath?._cfObject, localizationName?._cfObject)?._urlArray
     }
     
@@ -312,8 +312,7 @@ open class Bundle: NSObject, @unchecked Sendable {
     }
     
     open class func paths(forResourcesOfType ext: String?, inDirectory bundlePath: String) -> [String] {
-        // Force-unwrap path, because if the URL can't be turned into a path then something is wrong anyway
-        return urls(forResourcesWithExtension: ext, subdirectory: bundlePath, in: NSURL(fileURLWithPath: bundlePath))?.map { $0.path! } ?? []
+        return urls(forResourcesWithExtension: ext, subdirectory: bundlePath, in: URL(fileURLWithPath: bundlePath))?.map { $0.path } ?? []
     }
     
     // -----------------------------------------------------------------------------------
@@ -332,13 +331,11 @@ open class Bundle: NSObject, @unchecked Sendable {
     }
     
     open func paths(forResourcesOfType ext: String?, inDirectory subpath: String?) -> [String] {
-        // Force-unwrap path, because if the URL can't be turned into a path then something is wrong anyway
-        return self.urls(forResourcesWithExtension: ext, subdirectory: subpath)?.map { $0.path! } ?? []
+        return self.urls(forResourcesWithExtension: ext, subdirectory: subpath)?.map { $0.path } ?? []
     }
     
     open func paths(forResourcesOfType ext: String?, inDirectory subpath: String?, forLocalization localizationName: String?) -> [String] {
-        // Force-unwrap path, because if the URL can't be turned into a path then something is wrong anyway
-        return self.urls(forResourcesWithExtension: ext, subdirectory: subpath, localization: localizationName)?.map { $0.path! } ?? []
+        return self.urls(forResourcesWithExtension: ext, subdirectory: subpath, localization: localizationName)?.map { $0.path } ?? []
     }
     
     // -----------------------------------------------------------------------------------
