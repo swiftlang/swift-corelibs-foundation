@@ -256,10 +256,14 @@ class TestNSData: XCTestCase {
 #endif
     }
 
-    func test_writeToURLSpecialFile() {
+    func test_writeToURLSpecialFile() throws {
 #if os(Windows)
         let url = URL(fileURLWithPath: "CON")
 #else
+        // Under `adb shell`, /dev/stdout can't be opened for writing.
+        let fd = open("/dev/stdout", O_WRONLY)
+        try XCTSkipIf(fd == -1, "/dev/stdout can't be opened for writing")
+        close(fd)
         let url = URL(fileURLWithPath: "/dev/stdout")
 #endif
         XCTAssertNoThrow(try Data("Output to STDOUT\n".utf8).write(to: url))

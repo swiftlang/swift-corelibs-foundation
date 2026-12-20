@@ -721,6 +721,11 @@ class TestJSONEncoder : XCTestCase {
             let decimalValue: Decimal
         }
 
+#if _pointerBitWidth(_64)
+        let intValue = -2829303132
+#else
+        let intValue = -28293031
+#endif
         let source = NumericTypesStruct(
             int8Value: -12,
             uint8Value: 34,
@@ -729,7 +734,7 @@ class TestJSONEncoder : XCTestCase {
             int32Value: -12141516,
             uint32Value: 17181920,
             int64Value: -21222324252627,
-            intValue: -2829303132,
+            intValue: intValue,
             uintValue: 33343536,
             uint64Value: 373839404142,
             floatValue: 1.234,
@@ -751,7 +756,7 @@ class TestJSONEncoder : XCTestCase {
             "int32Value": -12141516.0,
             "uint32Value": 17181920.0,
             "int64Value": -21222324252627.0,
-            "intValue": -2829303132.0,
+            "intValue": \(intValue).0,
             "uintValue": 33343536.0,
             "uint64Value": 373839404142.0,
             "floatValue": 1.234,
