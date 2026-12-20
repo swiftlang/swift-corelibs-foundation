@@ -174,11 +174,11 @@ open class ByteCountFormatter : Formatter {
     /* Convenience method on string(for:):. Convert a byte count into a string without creating an NSNumber.
      */
     open override func string(for obj: Any?) -> String? {
-        guard let value = obj as? Double else {
+        guard let number = obj as? NSNumber else {
             return nil
         }
         
-        return string(fromByteCount: Int64(value))
+        return string(fromByteCount: number.int64Value)
     }
     
     /* This method accepts a byteCount and a byteSize value. Checks to see what range the byteCount falls into and then converts to the units determined by that range. The range to be used is decided by the byteSize parameter. The conversion is done by making use of the divide method.

@@ -22,6 +22,18 @@ class TestByteCountFormatter : XCTestCase {
         XCTAssertEqual(formatter.formattingContext, Formatter.Context.unknown)
     }
     
+    func test_stringForIntegerByteCounts() {
+        let formatter = ByteCountFormatter()
+        let expected = formatter.string(fromByteCount: 1024)
+        XCTAssertEqual(formatter.string(for: 1024), expected)
+        XCTAssertEqual(formatter.string(for: Int64(1024)), expected)
+        XCTAssertEqual(formatter.string(for: UInt16(1024)), expected)
+        XCTAssertEqual(formatter.string(for: NSNumber(value: 1024)), expected)
+        XCTAssertEqual(formatter.string(for: 1024.0), expected)
+        XCTAssertNil(formatter.string(for: "1024"))
+        XCTAssertNil(formatter.string(for: nil))
+    }
+
     func test_zeroBytes() {
         let formatter = ByteCountFormatter()
         
