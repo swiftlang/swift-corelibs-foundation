@@ -671,7 +671,8 @@ open class URLCache : NSObject, @unchecked Sendable {
             completionHandler(nil)
             return
         }
-        DispatchQueue.global(qos: .background).async {
+        // The task does not start loading until the completion handler runs.
+        DispatchQueue.global().async {
             completionHandler(self.cachedResponse(for: request))
         }
     }
