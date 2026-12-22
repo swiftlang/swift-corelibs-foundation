@@ -132,13 +132,12 @@ open class UserDefaults: NSObject {
             return
         }
         
+        // Preserve swift-corelibs-foundation's support for top-level URL/NSURL
+        // values (`as? URL` also bridges `NSURL`). Encode via the private helper
+        // rather than forwarding to `set(_: URL?, forKey:)` so a subclass overriding
+        // the typed URL setter cannot recurse by calling `super.set(url as Any, forKey:)`.
         if let url = value as? URL {
-            set(url.absoluteURL.path, forKey: defaultName)
-            return
-        }
-        
-        if let url = value as? NSURL, let path = url.absoluteURL?.path {
-            set(path, forKey: defaultName)
+            set(UserDefaults._encodedValue(for: url), forKey: defaultName)
             return
         }
         
@@ -288,7 +287,16 @@ open class UserDefaults: NSObject {
             let cVal = NSString(string: bVal).expandingTildeInPath
             return URL(fileURLWithPath: cVal)
         } else if let bVal = aVal as? Data {
-            return NSKeyedUnarchiver.unarchiveObject(with: bVal) as? URL
+            // Avoid `unarchiveObject(with:)` (its `init(forReadingWith:)` traps on
+            // malformed Data) and `unarchivedObject(ofClass: NSURL.self, from:)`
+            // (its `requiresSecureCoding` path traps in `_isClassAllowed` on valid
+            // archives of non-URL classes instead of returning nil).
+            guard let unarchiver = try? NSKeyedUnarchiver(forReadingFrom: bVal) else {
+                return nil
+            }
+            unarchiver.decodingFailurePolicy = .setErrorAndReturn
+            defer { unarchiver.finishDecoding() }
+            return unarchiver.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? URL
         }
         return nil
     }
@@ -305,19 +313,28 @@ open class UserDefaults: NSObject {
     open func set(_ value: Bool, forKey defaultName: String) {
         set(NSNumber(value: value), forKey: defaultName)
     }
+    // Archive non-file URLs (and file reference URLs on Darwin) as Data so scheme,
+    // host, query, and fragment survive round-tripping through `url(forKey:)`;
+    // file path URLs remain stored as path strings.
+    private static func _encodedValue(for url: URL) -> Any {
+        if !url.isFileURL {
+            return try! NSKeyedArchiver.archivedData(withRootObject: url._nsObject, requiringSecureCoding: true)._nsObject
+        }
+
+        //FIXME: CFURLIsFileReferenceURL is limited to macOS/iOS
+        #if os(macOS) || os(iOS)
+            //FIXME: no SwiftFoundation version of CFURLIsFileReferenceURL at time of writing!
+            if CFURLIsFileReferenceURL(url._cfObject) {
+                return try! NSKeyedArchiver.archivedData(withRootObject: url._nsObject, requiringSecureCoding: true)._nsObject
+            }
+        #endif
+
+        return url.path._nsObject
+    }
+
     open func set(_ url: URL?, forKey defaultName: String) {
         if let url = url {
-            //FIXME: CFURLIsFileReferenceURL is limited to macOS/iOS
-            #if os(macOS) || os(iOS)
-                //FIXME: no SwiftFoundation version of CFURLIsFileReferenceURL at time of writing!
-                if CFURLIsFileReferenceURL(url._cfObject) {
-                    let data = NSKeyedArchiver.archivedData(withRootObject: url._nsObject)
-                    set(data._nsObject, forKey: defaultName)
-                    return
-                }
-            #endif
-            
-            set(url.path._nsObject, forKey: defaultName)
+            set(UserDefaults._encodedValue(for: url), forKey: defaultName)
         } else {
             set(nil, forKey: defaultName)
         }

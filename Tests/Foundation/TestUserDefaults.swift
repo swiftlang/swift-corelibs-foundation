@@ -206,6 +206,74 @@ class TestUserDefaults : XCTestCase {
 		XCTAssertEqual(defaults.url(forKey: "key1"), URL(fileURLWithPath: "/hello/world"))
 	}
 
+	func test_setValue_nonFileURL() throws {
+		let suite = "org.swift.TestUserDefaults.\(UUID().uuidString)"
+		let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+		defer { defaults.removePersistentDomain(forName: suite) }
+
+		let httpsURL = try XCTUnwrap(URL(string: "https://example.com/path?query=1#fragment"))
+		defaults.set(httpsURL, forKey: "httpsKey")
+		XCTAssertTrue(defaults.object(forKey: "httpsKey") is Data)
+		XCTAssertNil(defaults.string(forKey: "httpsKey"))
+		XCTAssertEqual(defaults.url(forKey: "httpsKey"), httpsURL)
+
+		let customURL = try XCTUnwrap(URL(string: "myapp://open/item"))
+		defaults.set(customURL, forKey: "customKey")
+		XCTAssertTrue(defaults.object(forKey: "customKey") is Data)
+		XCTAssertEqual(defaults.url(forKey: "customKey"), customURL)
+
+		let noSchemeURL = try XCTUnwrap(URL(string: "/foo/bar"))
+		defaults.set(noSchemeURL, forKey: "noSchemeKey")
+		XCTAssertTrue(defaults.object(forKey: "noSchemeKey") is Data)
+		XCTAssertEqual(defaults.url(forKey: "noSchemeKey"), noSchemeURL)
+
+		let baseURL = try XCTUnwrap(URL(string: "https://example.com/base/"))
+		let relativeURL = try XCTUnwrap(URL(string: "sub/page", relativeTo: baseURL))
+		defaults.set(relativeURL, forKey: "relativeKey")
+		XCTAssertTrue(defaults.object(forKey: "relativeKey") is Data)
+		let restoredRelativeURL = try XCTUnwrap(defaults.url(forKey: "relativeKey"))
+		// Compare absoluteString since URL -> NSURL bridging in swift-corelibs-foundation flattens baseURL.
+		XCTAssertEqual(restoredRelativeURL.absoluteString, relativeURL.absoluteString)
+
+		// swift-corelibs-foundation also accepts top-level URL/NSURL via set(_: Any?, forKey:).
+		defaults.set(httpsURL as Any, forKey: "anyURLKey")
+		XCTAssertTrue(defaults.object(forKey: "anyURLKey") is Data)
+		XCTAssertEqual(defaults.url(forKey: "anyURLKey"), httpsURL)
+
+		let nsURL = try XCTUnwrap(NSURL(string: "https://example.com/nsurl"))
+		defaults.set(nsURL, forKey: "nsurlKey")
+		XCTAssertTrue(defaults.object(forKey: "nsurlKey") is Data)
+		XCTAssertEqual(defaults.url(forKey: "nsurlKey"), nsURL as URL)
+
+		let fileURL = URL(fileURLWithPath: "/hello/world")
+		defaults.set(fileURL, forKey: "fileKey")
+		XCTAssertEqual(defaults.object(forKey: "fileKey") as? String, fileURL.path)
+		XCTAssertEqual(defaults.url(forKey: "fileKey"), fileURL)
+
+		let relativeFileURL = URL(fileURLWithPath: "world", relativeTo: URL(fileURLWithPath: "/hello/"))
+		defaults.set(relativeFileURL as Any, forKey: "relativeFileAnyKey")
+		XCTAssertEqual(defaults.object(forKey: "relativeFileAnyKey") as? String, relativeFileURL.path)
+		XCTAssertEqual(defaults.url(forKey: "relativeFileAnyKey"), relativeFileURL.absoluteURL)
+	}
+
+	func test_urlForKey_invalidAndNonURLData() throws {
+		let suite = "org.swift.TestUserDefaults.\(UUID().uuidString)"
+		let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+		defer { defaults.removePersistentDomain(forName: suite) }
+
+		// Malformed or empty Data must return nil rather than trapping in NSKeyedUnarchiver.
+		defaults.set(Data([0x01, 0x02, 0x03]), forKey: "corruptDataKey")
+		XCTAssertNil(defaults.url(forKey: "corruptDataKey"))
+
+		defaults.set(Data(), forKey: "emptyDataKey")
+		XCTAssertNil(defaults.url(forKey: "emptyDataKey"))
+
+		// Valid archives of other classes must also return nil without trapping.
+		let stringArchive = try NSKeyedArchiver.archivedData(withRootObject: "not a url" as NSString, requiringSecureCoding: true)
+		defaults.set(stringArchive, forKey: "wrongClassArchiveKey")
+		XCTAssertNil(defaults.url(forKey: "wrongClassArchiveKey"))
+	}
+
 	func test_setValue_NSData() {
 		let defaults = UserDefaults.standard
 		let bytes = [0, 1, 2, 3, 4] as [UInt8]
