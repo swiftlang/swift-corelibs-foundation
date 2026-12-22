@@ -206,6 +206,39 @@ class TestUserDefaults : XCTestCase {
 		XCTAssertEqual(defaults.url(forKey: "key1"), URL(fileURLWithPath: "/hello/world"))
 	}
 
+	func test_setValue_nonFileURL() throws {
+		let suite = "org.swift.TestUserDefaults.\(UUID().uuidString)"
+		let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+		defer { defaults.removePersistentDomain(forName: suite) }
+
+		let httpsURL = try XCTUnwrap(URL(string: "https://example.com/path?query=1#fragment"))
+		defaults.set(httpsURL, forKey: "httpsKey")
+		XCTAssertTrue(defaults.object(forKey: "httpsKey") is Data)
+		XCTAssertEqual(defaults.url(forKey: "httpsKey"), httpsURL)
+
+		let customURL = try XCTUnwrap(URL(string: "myapp://open/item"))
+		defaults.set(customURL, forKey: "customKey")
+		XCTAssertEqual(defaults.url(forKey: "customKey"), customURL)
+
+		let baseURL = try XCTUnwrap(URL(string: "https://example.com/base/"))
+		let relativeURL = try XCTUnwrap(URL(string: "sub/page", relativeTo: baseURL))
+		defaults.set(relativeURL, forKey: "relativeKey")
+		let restoredRelativeURL = try XCTUnwrap(defaults.url(forKey: "relativeKey"))
+		XCTAssertEqual(restoredRelativeURL.absoluteString, relativeURL.absoluteString)
+
+		defaults.set(httpsURL as Any, forKey: "anyURLKey")
+		XCTAssertEqual(defaults.url(forKey: "anyURLKey"), httpsURL)
+
+		let nsURL = try XCTUnwrap(NSURL(string: "https://example.com/nsurl"))
+		defaults.set(nsURL, forKey: "nsurlKey")
+		XCTAssertEqual(defaults.url(forKey: "nsurlKey"), nsURL as URL)
+
+		let fileURL = URL(fileURLWithPath: "/hello/world")
+		defaults.set(fileURL, forKey: "fileKey")
+		XCTAssertEqual(defaults.object(forKey: "fileKey") as? String, "/hello/world")
+		XCTAssertEqual(defaults.url(forKey: "fileKey"), fileURL)
+	}
+
 	func test_setValue_NSData() {
 		let defaults = UserDefaults.standard
 		let bytes = [0, 1, 2, 3, 4] as [UInt8]

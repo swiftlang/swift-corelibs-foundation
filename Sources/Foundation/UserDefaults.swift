@@ -133,12 +133,12 @@ open class UserDefaults: NSObject {
         }
         
         if let url = value as? URL {
-            set(url.absoluteURL.path, forKey: defaultName)
+            set(url, forKey: defaultName)
             return
         }
         
-        if let url = value as? NSURL, let path = url.absoluteURL?.path {
-            set(path, forKey: defaultName)
+        if let url = value as? NSURL {
+            set(url._swiftObject, forKey: defaultName)
             return
         }
         
@@ -307,6 +307,13 @@ open class UserDefaults: NSObject {
     }
     open func set(_ url: URL?, forKey defaultName: String) {
         if let url = url {
+            if !url.isFileURL {
+                if let data = try? NSKeyedArchiver.archivedData(withRootObject: url._nsObject, requiringSecureCoding: true) {
+                    set(data._nsObject, forKey: defaultName)
+                }
+                return
+            }
+
             //FIXME: CFURLIsFileReferenceURL is limited to macOS/iOS
             #if os(macOS) || os(iOS)
                 //FIXME: no SwiftFoundation version of CFURLIsFileReferenceURL at time of writing!
