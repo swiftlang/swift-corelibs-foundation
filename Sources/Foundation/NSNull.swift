@@ -41,6 +41,11 @@ open class NSNull : NSObject, NSCopying, NSSecureCoding, @unchecked Sendable {
     open override func isEqual(_ object: Any?) -> Bool {
         return object is NSNull
     }
+
+    open override var hash: Int {
+        // All instances are equal, so they must have the same hash.
+        return 0
+    }
 }
 
 public func ===(lhs: NSNull?, rhs: NSNull?) -> Bool {
