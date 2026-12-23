@@ -324,6 +324,15 @@ class TestNSRegularExpression : XCTestCase {
         XCTAssertFalse(regularExpressionA === regularExpressionB)
     }
     
+    func test_hash() throws {
+        let regex = try NSRegularExpression(pattern: "a+b", options: .caseInsensitive)
+        let equalRegex = try NSRegularExpression(pattern: "a+b", options: .caseInsensitive)
+
+        XCTAssertEqual(regex, equalRegex)
+        XCTAssertEqual(regex.hash, equalRegex.hash)
+        XCTAssertEqual([regex: 1][equalRegex], 1)
+    }
+
     func test_NSCoding() {
         let regularExpressionA = try! NSRegularExpression(pattern: "[a-z]+", options: [.caseInsensitive, .allowCommentsAndWhitespace])
         let regularExpressionB = NSKeyedUnarchiver.unarchiveObject(with: NSKeyedArchiver.archivedData(withRootObject: regularExpressionA)) as! NSRegularExpression
