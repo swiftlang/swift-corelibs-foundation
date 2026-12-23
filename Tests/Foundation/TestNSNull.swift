@@ -49,6 +49,14 @@ class TestNSNull : XCTestCase {
         XCTAssertTrue(null_nil !== null_1)
     }
 
+    func test_hash() {
+        let null_1 = NSNull()
+        let null_2 = NSNull()
+
+        XCTAssertEqual(null_1.hash, null_2.hash)
+        XCTAssertTrue(NSSet(array: [null_1]).contains(null_2))
+    }
+
     func test_description() {
         XCTAssertEqual(NSNull().description, "<null>")
     }
