@@ -74,6 +74,13 @@ open class NSRegularExpression: NSObject, NSCopying, NSSecureCoding, @unchecked 
             || (self.pattern == other.pattern
                 && self.options == other.options)
     }
+
+    open override var hash: Int {
+        var hasher = Hasher()
+        hasher.combine(pattern)
+        hasher.combine(options.rawValue)
+        return hasher.finalize()
+    }
     
     /* An instance of NSRegularExpression is created from a regular expression pattern and a set of options.  If the pattern is invalid, nil will be returned and an NSError will be returned by reference.  The pattern syntax currently supported is that specified by ICU.
     */
