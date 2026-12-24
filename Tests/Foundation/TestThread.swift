@@ -15,6 +15,10 @@
     #endif
 #endif
 
+#if os(Windows)
+import WinSDK
+#endif
+
 class TestThread : XCTestCase {
 
     func test_currentThread() {
@@ -106,6 +110,31 @@ class TestThread : XCTestCase {
         let ok = condition.wait(until: Date(timeIntervalSinceNow: 10))
         condition.unlock()
         XCTAssertTrue(ok, "NSCondition wait timed out")
+    }
+
+    func test_startedThreadClosesItsHandle() throws {
+        #if os(Windows) && NS_FOUNDATION_ALLOWS_TESTABLE_IMPORT
+        // One thread: keep a duplicate of its handle to wait for it to exit, then check that the
+        // handle `Thread` created was closed when the thread was deallocated.
+        var handle: HANDLE? = nil
+        var exited: HANDLE? = nil
+        weak var weakThread: Thread? = nil
+        do {
+            let thread = Thread {}
+            thread.start()
+            handle = try XCTUnwrap(thread._thread)
+            XCTAssertTrue(DuplicateHandle(GetCurrentProcess(), handle, GetCurrentProcess(), &exited,
+                                          DWORD(SYNCHRONIZE), false, 0))
+            weakThread = thread
+        }
+        defer { CloseHandle(exited) }
+        XCTAssertEqual(WaitForSingleObject(exited, 10_000), WAIT_OBJECT_0, "the thread did not exit")
+        XCTAssertNil(weakThread, "the thread was not deallocated when it exited")
+        var flags: DWORD = 0
+        XCTAssertFalse(GetHandleInformation(handle, &flags), "the thread's handle is still open")
+        #else
+        throw XCTSkip("Thread handles are Windows-only")
+        #endif
     }
 
     func test_callStackSymbols() throws {
