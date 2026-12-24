@@ -119,6 +119,19 @@ extension FileManager {
                 return nil
             }
             urls = mountPoints(statBuf, Int(fsCount))
+#elseif os(WASIp3)
+        var preopens = filesystem_preopens_list_tuple2_own_descriptor_string_t()
+        filesystem_preopens_get_directories(&preopens)
+        for i in 0..<preopens.len {
+            let preopen = preopens.ptr[i]
+            // The list's free function does not drop the descriptors.
+            filesystem_descriptor_drop_own(preopen.f0)
+            let path = preopen.f1.ptr.map {
+                string(withFileSystemRepresentation: UnsafeRawPointer($0).assumingMemoryBound(to: Int8.self), length: preopen.f1.len)
+            } ?? ""
+            urls.append(URL(fileURLWithPath: path, isDirectory: true))
+        }
+        filesystem_preopens_list_tuple2_own_descriptor_string_free(&preopens)
 #elseif os(WASI)
         // Skip the first three file descriptors, which are reserved for stdin, stdout, and stderr.
         var fd: __wasi_fd_t = 3
