@@ -2030,6 +2030,36 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
         waitForExpectations(timeout: 12)
     }
 
+    #if NS_FOUNDATION_ALLOWS_TESTABLE_IMPORT
+    func test_completionHandlerRunsOnceWhenCancelledWhileCompleting() throws {
+        final class Calls: @unchecked Sendable {
+            private let lock = NSLock()
+            private var value = 0
+            var count: Int { lock.lock(); defer { lock.unlock() }; return value }
+            func increment() -> Int { lock.lock(); defer { lock.unlock() }; value += 1; return value }
+        }
+
+        let calls = Calls()
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [GlobalQueueProtocol.self]
+        let session = URLSession(configuration: configuration)
+        let completed = expectation(description: "completion handler returned")
+        let task = session.dataTask(with: try XCTUnwrap(URL(string: "global-queue://example"))) { _, _, _ in
+            guard calls.increment() == 1 else { return }
+            // Cancel while the handler is still running, and give the cancellation time to be reported.
+            session.invalidateAndCancel()
+            Thread.sleep(forTimeInterval: 1)
+            completed.fulfill()
+        }
+        // Like the async APIs, run the handler on the queue the protocol reports from.
+        task._callCompletionHandlerInline = true
+        task.resume()
+
+        waitForExpectations(timeout: 12)
+        XCTAssertEqual(calls.count, 1)
+    }
+    #endif
+
     func test_sessionDelegateAfterInvalidateAndCancel() async throws {
         let delegate = SessionDelegate()
         let session = URLSession(configuration: .default, delegate: delegate, delegateQueue: nil)
@@ -3058,6 +3088,28 @@ extension DownloadTask : URLSessionTaskDelegate {
             XCTAssertEqual(e.code, .timedOut, "Unexpected error code")
         }
     }
+}
+
+/// Answers from a global queue instead of the session's work queue.
+class GlobalQueueProtocol: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool {
+        return request.url?.scheme == "global-queue"
+    }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest {
+        return request
+    }
+
+    override func startLoading() {
+        nonisolated(unsafe) let urlProtocol = self
+        DispatchQueue.global().async {
+            let response = URLResponse(url: urlProtocol.request.url!, mimeType: nil, expectedContentLength: 0, textEncodingName: nil)
+            urlProtocol.client?.urlProtocol(urlProtocol, didReceive: response, cacheStoragePolicy: .notAllowed)
+            urlProtocol.client?.urlProtocolDidFinishLoading(urlProtocol)
+        }
+    }
+
+    override func stopLoading() {}
 }
 
 class FailFastProtocol: URLProtocol {
