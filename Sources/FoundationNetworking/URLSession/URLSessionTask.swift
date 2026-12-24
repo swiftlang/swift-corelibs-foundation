@@ -421,6 +421,17 @@ open class URLSessionTask : NSObject, NSCopying, @unchecked Sendable {
         }
     }
     fileprivate var _state: URLSessionTask.State = .suspended
+
+    /// Moves the task to `.completed`, and returns `false` if it was already there. Call this before running a
+    /// completion handler: the protocol and `cancel()` can report from different threads, and the handler may
+    /// resume a continuation, which must happen only once.
+    fileprivate func _markCompleted() -> Bool {
+        return self.syncQ.sync {
+            guard self._state != .completed else { return false }
+            self._state = .completed
+            return true
+        }
+    }
     
     /*
      * The error, if any, delivered via -URLSession:task:didCompleteWithError:
@@ -1203,9 +1214,8 @@ extension _ProtocolClient : URLProtocolClient {
         case .dataCompletionHandler(let completion),
              .dataCompletionHandlerWithTaskDelegate(let completion, _):
             let dataCompletion : @Sendable () -> () = {
-                guard task.state != .completed else { return }
+                guard task._markCompleted() else { return }
                 completion(data, task.response, nil)
-                task.state = .completed
                 session.workQueue.async {
                     session.taskRegistry.remove(task)
                 }
@@ -1221,9 +1231,8 @@ extension _ProtocolClient : URLProtocolClient {
              .downloadCompletionHandlerWithTaskDelegate(let completion, _):
             nonisolated(unsafe) let nonisolatedURLProtocol = urlProtocol
             let downloadCompletion : @Sendable () -> () = {
-                guard task.state != .completed else { return }
+                guard task._markCompleted() else { return }
                 completion(nonisolatedURLProtocol.properties[URLProtocol._PropertyKey.temporaryFileURL] as? URL, task.response, nil)
-                task.state = .completed
                 session.workQueue.async {
                     session.taskRegistry.remove(task)
                 }
@@ -1367,9 +1376,8 @@ extension _ProtocolClient : URLProtocolClient {
         case .dataCompletionHandler(let completion),
              .dataCompletionHandlerWithTaskDelegate(let completion, _):
             let dataCompletion : @Sendable () -> () = {
-                guard task.state != .completed else { return }
+                guard task._markCompleted() else { return }
                 completion(nil, nil, error)
-                task.state = .completed
                 session.workQueue.async {
                     session.taskRegistry.remove(task)
                 }
@@ -1384,9 +1392,8 @@ extension _ProtocolClient : URLProtocolClient {
         case .downloadCompletionHandler(let completion),
              .downloadCompletionHandlerWithTaskDelegate(let completion, _):
             let downloadCompletion : @Sendable () -> () = {
-                guard task.state != .completed else { return }
+                guard task._markCompleted() else { return }
                 completion(nil, nil, error)
-                task.state = .completed
                 session.workQueue.async {
                     session.taskRegistry.remove(task)
                 }
