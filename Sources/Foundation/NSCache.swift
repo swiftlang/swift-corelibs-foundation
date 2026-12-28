@@ -69,6 +69,17 @@ open class NSCache<KeyType : AnyObject, ObjectType : AnyObject> : NSObject {
     open var evictsObjectsWithDiscardedContent: Bool = false
 
     public override init() {}
+
+    deinit {
+        // Each entry holds both of its neighbors, so two or more entries would
+        // keep each other alive. Unlinking them one at a time also avoids a deep
+        // recursive release when the cache is large.
+        while let entry = _head {
+            _head = entry.nextByCost
+            entry.prevByCost = nil
+            entry.nextByCost = nil
+        }
+    }
     
     open weak var delegate: NSCacheDelegate?
     
