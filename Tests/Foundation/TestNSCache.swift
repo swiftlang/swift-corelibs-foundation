@@ -196,4 +196,45 @@ class TestNSCache : XCTestCase {
         XCTAssertNil(weakObject2, "removed cached object not released")
         XCTAssertNil(weakObject3, "removed cached object not released")
     }
+
+    func test_objectsReleasedWithCache() {
+        var cache: NSCache<NSString, NSObject>? = NSCache()
+
+        var object1 = NSObject()
+        weak var weakObject1: NSObject? = object1
+
+        var object2 = NSObject()
+        weak var weakObject2: NSObject? = object2
+
+        cache?.setObject(object1, forKey: "key1", cost: 1)
+        cache?.setObject(object2, forKey: "key2", cost: 2)
+
+        object1 = NSObject()
+        object2 = NSObject()
+
+        XCTAssertNotNil(weakObject1, "cached object released too early")
+        XCTAssertNotNil(weakObject2, "cached object released too early")
+
+        cache = nil
+
+        XCTAssertNil(weakObject1, "cached object not released with the cache")
+        XCTAssertNil(weakObject2, "cached object not released with the cache")
+    }
+
+    // Releasing a long chain of entries recursively would exhaust the stack.
+    func test_largeCacheDeallocation() {
+        var cache: NSCache<NSNumber, NSObject>? = NSCache()
+
+        var object = NSObject()
+        weak var weakObject: NSObject? = object
+
+        for index in 0..<200_000 {
+            cache?.setObject(object, forKey: NSNumber(value: index))
+        }
+        object = NSObject()
+
+        cache = nil
+
+        XCTAssertNil(weakObject, "cached object not released with the cache")
+    }
 }
