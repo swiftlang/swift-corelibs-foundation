@@ -240,7 +240,7 @@ void const *CFDictionaryGetValue(CFDictionaryRef hc, void const *key) {
 }
 
 Boolean CFDictionaryGetValueIfPresent(CFDictionaryRef hc, void const *key, void const **value) {
-    CF_SWIFT_FUNCDISPATCHV(CFDictionaryGetTypeID(), Boolean, (CFSwiftRef)hc, NSDictionary.__getValue, value, key);
+    CF_SWIFT_FUNCDISPATCHV(CFDictionaryGetTypeID(), Boolean, (CFSwiftRef)hc, NSDictionary._getValueIfPresent, key, value);
     CF_OBJC_FUNCDISPATCHV(_kCFRuntimeIDCFDictionary, Boolean, (NSDictionary *)hc, __getValue:(id *)value forKey:(id)key);
     __CFGenericValidateType(hc, CFDictionaryGetTypeID());
     CFBasicHashBucket bkt = CFBasicHashFindBucket((CFBasicHashRef)hc, (uintptr_t)key);
@@ -254,7 +254,7 @@ Boolean CFDictionaryGetValueIfPresent(CFDictionaryRef hc, void const *key, void 
 }
 
 CFIndex CFDictionaryGetCountOfValue(CFDictionaryRef hc, void const *value) {
-    CF_SWIFT_FUNCDISPATCHV(CFDictionaryGetTypeID(), CFIndex, (CFSwiftRef)hc, NSDictionary.count);
+    CF_SWIFT_FUNCDISPATCHV(CFDictionaryGetTypeID(), CFIndex, (CFSwiftRef)hc, NSDictionary.countForObject, value);
     CF_OBJC_FUNCDISPATCHV(_kCFRuntimeIDCFDictionary, CFIndex, (NSDictionary *)hc, countForObject:(id)value);
     __CFGenericValidateType(hc, CFDictionaryGetTypeID());
     return CFBasicHashGetCountOfValue((CFBasicHashRef)hc, (uintptr_t)value);
