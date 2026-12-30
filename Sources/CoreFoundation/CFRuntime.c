@@ -1408,7 +1408,7 @@ int DllMain( HINSTANCE hInstance, DWORD dwReason, LPVOID pReserved ) {
 #endif
 
 #if DEPLOYMENT_RUNTIME_SWIFT
-extern void *swift_retain(void *);
+extern void *swift_retain(void *) _CF_SWIFT_REFCOUNT_CC;
 #endif
 
 // For "tryR==true", a return of NULL means "failed".
@@ -1525,7 +1525,7 @@ Boolean _CFIsDeallocating(CFTypeRef cf) {
 #endif
 
 #if DEPLOYMENT_RUNTIME_SWIFT
-extern void swift_release(void *);
+extern void swift_release(void *) _CF_SWIFT_REFCOUNT_CC;
 #endif
 
 static void _CFRelease(CFTypeRef CF_RELEASES_ARGUMENT cf) {

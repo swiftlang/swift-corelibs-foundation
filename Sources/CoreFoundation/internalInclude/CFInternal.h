@@ -207,6 +207,18 @@ CF_PRIVATE CFIndex __CFActiveProcessorCount(void);
 #define HALT __builtin_trap()
 #define HALT_MSG(str) do { CRSetCrashLogMessage(str); HALT; } while (0)
 
+// The Swift runtime declares swift_retain and swift_release with a
+// non-default calling convention on some targets (see SWIFT_REFCOUNT_CC in
+// swift/Runtime/Config.h). Declarations of those functions in CoreFoundation
+// must match it: calling a function through a declaration with a mismatched
+// calling convention is undefined behavior, and with LTO the optimizer can
+// replace such calls with traps once it sees the runtime's definition.
+#if DEPLOYMENT_RUNTIME_SWIFT && defined(__aarch64__) && __has_attribute(preserve_most)
+#define _CF_SWIFT_REFCOUNT_CC __attribute__((preserve_most))
+#else
+#define _CF_SWIFT_REFCOUNT_CC
+#endif
+
 #ifndef CLANG_ANALYZER_NORETURN
 #if __has_feature(attribute_analyzer_noreturn)
 #define CLANG_ANALYZER_NORETURN __attribute__((analyzer_noreturn))

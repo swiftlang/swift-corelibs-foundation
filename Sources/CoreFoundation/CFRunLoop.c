@@ -1763,7 +1763,7 @@ CF_PRIVATE void __CFFinalizeRunLoop(uintptr_t data) {
     if (rl && _CFRunLoopGet0b(pthread_main_thread_np()) != rl) { // protect against cooperative threads
         if (NULL != rl->_counterpart) {
 #if DEPLOYMENT_RUNTIME_SWIFT
-            extern void swift_release(void *);
+            extern void swift_release(void *) _CF_SWIFT_REFCOUNT_CC;
             swift_release((void *)rl->_counterpart);
 #else
             CFRelease(rl->_counterpart);

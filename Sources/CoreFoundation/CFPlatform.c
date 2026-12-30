@@ -1648,8 +1648,8 @@ CF_PRIVATE int asprintf(char **ret, const char *format, ...) {
 #if DEPLOYMENT_RUNTIME_SWIFT
 #include <fcntl.h>
 
-extern void *swift_retain(void *);
-extern void swift_release(void *);
+extern void *swift_retain(void *) _CF_SWIFT_REFCOUNT_CC;
+extern void swift_release(void *) _CF_SWIFT_REFCOUNT_CC;
 
 #if TARGET_OS_WIN32
 typedef struct _CFThreadSpecificData {
