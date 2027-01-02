@@ -13,7 +13,6 @@
 #include "CFBase.h"
 #include "CFArray.h"
 #include "CFDictionary.h"
-#include "CFNotificationCenter.h"
 
 CF_IMPLICIT_BRIDGING_ENABLED
 CF_EXTERN_C_BEGIN
@@ -152,9 +151,6 @@ CFStringRef CFLocaleCopyDisplayNameForPropertyValue(CFLocaleRef displayLocale, C
 	// Returns the display name for the given value.  The key tells what
 	// the value is, and is one of the usual locale property keys, though
 	// not all locale property keys have values with display name values.
-
-
-CF_EXPORT const CFNotificationName kCFLocaleCurrentLocaleDidChangeNotification API_AVAILABLE(macos(10.5), ios(2.0), watchos(2.0), tvos(9.0));
 
 
 // Locale Keys

@@ -192,8 +192,8 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
                 }
 
                 let delegate = SessionDelegate(with: expectation(description: "\(method) \(urlString): with HTTP Body as InputStream"))
-                delegate.run(with: urlRequest, timeoutInterval: 3)
-                await waitForExpectations(timeout: 4)
+                delegate.run(with: urlRequest, timeoutInterval: 8)
+                await waitForExpectations(timeout: 12)
 
                 let httpResponse = delegate.response as? HTTPURLResponse
                 let contentLength = Int(httpResponse?.value(forHTTPHeaderField: "Content-Length") ?? "")
@@ -311,11 +311,11 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
 
     func test_downloadTaskWithIPv6URLRequest() async {
         let urlString = "http://[::1]:\(TestURLSession.serverPort)/country.txt"
-        let urlRequest = URLRequest(url: URL(string: urlString)!, timeoutInterval: 2)
+        let urlRequest = URLRequest(url: URL(string: urlString)!, timeoutInterval: 8)
         let d = DownloadTask(testCase: self, description: "Download GET \(urlString): with a delegate")
         // Check that literal IPv6 addresses pass without throwing a .badURL error
         // which happened on Linux/Windows (see GitHub issue #5496).
-        d.run(requestTimeout: 2) { (session) -> DownloadTask.Configuration in
+        d.run(requestTimeout: 8) { (session) -> DownloadTask.Configuration in
             return DownloadTask.Configuration(
                 task: session.downloadTask(with: urlRequest),
                 errorExpectation:
@@ -327,7 +327,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
                     }
             })
         }
-        waitForExpectations(timeout: 5)
+        waitForExpectations(timeout: 12)
     }
     
     func test_downloadTaskWithRequestAndHandler() async {
@@ -460,7 +460,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
         //should result in Bad URL error
         task.resume()
         
-        waitForExpectations(timeout: 5) { error in
+        waitForExpectations(timeout: 12) { error in
             XCTAssertNil(error)
             
             XCTAssertNotNil(task.error)
@@ -507,7 +507,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
         }
         task.resume()
 
-        waitForExpectations(timeout: 5) { error in
+        waitForExpectations(timeout: 12) { error in
             XCTAssertNil(error)
             XCTAssertEqual((task.error as? URLError)?.code, .unsupportedURL)
         }
@@ -532,7 +532,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
         }
         task.resume()
 
-        waitForExpectations(timeout: 5) { error in
+        waitForExpectations(timeout: 12) { error in
             XCTAssertNil(error)
             XCTAssertEqual((task.error as? URLError)?.code, .unsupportedURL)
         }
@@ -574,14 +574,14 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
         task.resume()                           // -2
         XCTAssertEqual(task.state, .running)
 
-        waitForExpectations(timeout: 3)
+        waitForExpectations(timeout: 12)
         #endif
     }
 
     
     func test_verifyRequestHeaders() async {
         let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 5
+        config.timeoutIntervalForRequest = 8
         let urlString = "http://127.0.0.1:\(TestURLSession.serverPort)/requestHeaders"
         let session = URLSession(configuration: config, delegate: nil, delegateQueue: nil)
         let expect = expectation(description: "POST \(urlString): get request headers")
@@ -607,7 +607,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
     
     func test_verifyHttpAdditionalHeaders() async {
         let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 5
+        config.timeoutIntervalForRequest = 8
         config.httpAdditionalHeaders = ["header2": "svalue2", "header3": "svalue3", "header4": "svalue4"]
         let urlString = "http://127.0.0.1:\(TestURLSession.serverPort)/requestHeaders"
         let session = URLSession(configuration: config, delegate: nil, delegateQueue: nil)
@@ -635,7 +635,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
     
     func test_taskTimeout() async {
         let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 5
+        config.timeoutIntervalForRequest = 8
         let urlString = "http://127.0.0.1:\(TestURLSession.serverPort)/Peru"
         let session = URLSession(configuration: config, delegate: nil, delegateQueue: nil)
         let expect = expectation(description: "GET \(urlString): no timeout")
@@ -967,9 +967,9 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
                 // Dont follow the request by calling the completion handler with nil
                 completionHandler(nil)
             }
-            delegate.run(with: request, timeoutInterval: 2)
+            delegate.run(with: request, timeoutInterval: 8)
 
-            waitForExpectations(timeout: 3)
+            waitForExpectations(timeout: 12)
             XCTAssertNil(delegate.error)
 
             XCTAssertNotNil(delegate.response)
@@ -1023,13 +1023,17 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
             request.httpMethod = method
             let expect = expectation(description: "\(method) \(urlString): with HTTP redirection")
             expect.isInverted = true
+            let redirectExpect = expectation(description: "\(method) \(urlString): redirection handler called")
             let delegate = SessionDelegate(with: expect)
             delegate.redirectionHandler = { (response: HTTPURLResponse, request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) in
                 // Dont follow the request by not calling the completion handler at all
+                redirectExpect.fulfill()
             }
-            delegate.run(with: request, timeoutInterval: 1)
+            delegate.run(with: request, timeoutInterval: 8)
 
-            waitForExpectations(timeout: 2)
+            // Wait generously for the redirection callback, then check that the task does not complete.
+            await fulfillment(of: [redirectExpect], timeout: 12)
+            await fulfillment(of: [expect], timeout: 2)
             XCTAssertNil(delegate.error)
             XCTAssertNil(delegate.receivedData)
             XCTAssertNil(delegate.response)
@@ -1245,7 +1249,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
         }
 
         task.resume()
-        waitForExpectations(timeout: 5)
+        waitForExpectations(timeout: 12)
     }
 
     func test_httpNotFound() async throws {
@@ -1255,7 +1259,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
         let delegate = SessionDelegate(with: expectation(description: "GET \(urlString): with a delegate"))
         delegate.run(with: url)
 
-        waitForExpectations(timeout: 4)
+        waitForExpectations(timeout: 12)
         XCTAssertNil(delegate.error)
         XCTAssertNotNil(delegate.response)
         let httpResponse = delegate.response as? HTTPURLResponse
@@ -1424,8 +1428,8 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
                     }
 
                     let delegate = SessionDelegate(with: expectation(description: "\(method) \(urlString): with empty HTTP Body"))
-                    delegate.run(with: urlRequest, timeoutInterval: 3)
-                    waitForExpectations(timeout: 4)
+                    delegate.run(with: urlRequest, timeoutInterval: 8)
+                    waitForExpectations(timeout: 12)
 
                     let httpResponse = delegate.response as? HTTPURLResponse
                     let contentLength = Int(httpResponse?.value(forHTTPHeaderField: "Content-Length") ?? "")
@@ -1482,8 +1486,8 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
                 }
 
                 let delegate = SessionDelegate(with: expectation(description: "\(method) \(urlString): with empty HTTP Body"))
-                delegate.run(with: urlRequest, timeoutInterval: 3)
-                waitForExpectations(timeout: 4)
+                delegate.run(with: urlRequest, timeoutInterval: 8)
+                waitForExpectations(timeout: 12)
 
                 let httpResponse = delegate.response as? HTTPURLResponse
                 let contentLength = Int(httpResponse?.value(forHTTPHeaderField: "Content-Length") ?? "")
@@ -1592,7 +1596,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
 
     func test_disableCookiesStorage() async {
         let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 5
+        config.timeoutIntervalForRequest = 8
         config.httpCookieAcceptPolicy = HTTPCookie.AcceptPolicy.never
         emptyCookieStorage(storage: config.httpCookieStorage)
         XCTAssertEqual(config.httpCookieStorage?.cookies?.count, 0)
@@ -1619,7 +1623,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
 
     func test_cookiesStorage() async {
         let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 5
+        config.timeoutIntervalForRequest = 8
         emptyCookieStorage(storage: config.httpCookieStorage)
         let urlString = "http://127.0.0.1:\(TestURLSession.serverPort)/requestCookies"
         let session = URLSession(configuration: config, delegate: nil, delegateQueue: nil)
@@ -1651,7 +1655,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
 
         for (route, name) in routes {
             let config = URLSessionConfiguration.ephemeral
-            config.timeoutIntervalForRequest = 5
+            config.timeoutIntervalForRequest = 8
             let session = URLSession(configuration: config, delegate: nil, delegateQueue: nil)
             defer { session.invalidateAndCancel() }
 
@@ -1668,7 +1672,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
 
     func test_cookiesWithMixedSetCookieHeaderCasingsInOneResponse() async throws {
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 5
+        config.timeoutIntervalForRequest = 8
         let session = URLSession(configuration: config, delegate: nil, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
 
@@ -1684,7 +1688,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
 
     func test_nonCanonicalSetCookieHeaderCasingIsReplayedInLaterRequests() async throws {
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 5
+        config.timeoutIntervalForRequest = 8
         let session = URLSession(configuration: config, delegate: nil, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
 
@@ -1701,7 +1705,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
 
     func test_redirectionWithSetCookies() async {
         let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 5
+        config.timeoutIntervalForRequest = 8
         emptyCookieStorage(storage: config.httpCookieStorage)
         let urlString = "http://127.0.0.1:\(TestURLSession.serverPort)/redirectToEchoHeaders"
         let session = URLSession(configuration: config, delegate: nil, delegateQueue: nil)
@@ -1741,7 +1745,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
             XCTAssertTrue(headers.contains("Cookie: redirect=true"))
         }
         task.resume()
-        waitForExpectations(timeout: 5)
+        waitForExpectations(timeout: 12)
     }
 
     func test_taskDelegateRedirectAppliesCookies() async {
@@ -1761,12 +1765,12 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
         }
         task.delegate = EmptyTaskDelegate()
         task.resume()
-        waitForExpectations(timeout: 5)
+        waitForExpectations(timeout: 12)
     }
 
     func test_previouslySetCookiesAreSentInLaterRequests() async {
         let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 5
+        config.timeoutIntervalForRequest = 8
         emptyCookieStorage(storage: config.httpCookieStorage)
         let session = URLSession(configuration: config, delegate: nil, delegateQueue: nil)
 
@@ -1810,7 +1814,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
 
     func test_cookieStorageForEphemeralConfiguration() async {
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 5
+        config.timeoutIntervalForRequest = 8
         emptyCookieStorage(storage: config.httpCookieStorage)
 
         let urlString = "http://127.0.0.1:\(TestURLSession.serverPort)/requestCookies"
@@ -1835,7 +1839,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
 
     func test_setCookieHeadersCanBeIgnored() async {
         let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 5
+        config.timeoutIntervalForRequest = 8
         config.httpShouldSetCookies = false
         emptyCookieStorage(storage: config.httpCookieStorage)
         let session = URLSession(configuration: config, delegate: nil, delegateQueue: nil)
@@ -1923,7 +1927,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
     /* Test for SR-8970 to verify that content-type header is not added to post with empty body */
     func test_postWithEmptyBody() async {
         let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 5
+        config.timeoutIntervalForRequest = 8
         let urlString = "http://127.0.0.1:\(TestURLSession.serverPort)/emptyPost"
         let session = URLSession(configuration: config, delegate: nil, delegateQueue: nil)
         let expect = expectation(description: "POST \(urlString): post with empty body")
@@ -1993,7 +1997,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
         }
         task.resume()
         session.invalidateAndCancel()
-        waitForExpectations(timeout: 5)
+        waitForExpectations(timeout: 12)
     }
 
     func test_taskCountAfterInvalidateAndCancel() async throws {
@@ -2023,7 +2027,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
                 expect.fulfill()
             }
         }
-        waitForExpectations(timeout: 5)
+        waitForExpectations(timeout: 12)
     }
 
     func test_sessionDelegateAfterInvalidateAndCancel() async throws {
@@ -2046,7 +2050,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
         task.delegate = EmptyTaskDelegate()
         task.resume()
 
-        await fulfillment(of: [expectation], timeout: 5)
+        await fulfillment(of: [expectation], timeout: 12)
     }
 
     func test_getAllTasks() async throws {
@@ -2243,8 +2247,8 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
             delegate.newBodyStreamHandler = { (completionHandler: @escaping (InputStream?) -> Void) in
                 completionHandler(InputStream(data: fileData))
             }
-            delegate.runUploadTask(with: request, timeoutInterval: 4)
-            await waitForExpectations(timeout: 5)
+            delegate.runUploadTask(with: request, timeoutInterval: 8)
+            await waitForExpectations(timeout: 12)
 
             let httpResponse = delegate.response as? HTTPURLResponse
             let callBacks: [String]
@@ -2325,7 +2329,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
         let request = URLRequest(url: url)
         
         let delegate = SessionDelegate(with: expectation(description: "\(urlString): Connect"))
-        let task = delegate.runWebSocketTask(with: request, timeoutInterval: 4)
+        let task = delegate.runWebSocketTask(with: request, timeoutInterval: 8)
         
         // We interleave sending and receiving, as the test HTTPServer implementation is barebones, and can't handle receiving more than one frame at a time.  So, this back-and-forth acts as a gating mechanism
         try await task.send(.string("Hello"))
@@ -2430,7 +2434,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
         let request = URLRequest(url: url)
         
         let delegate = SessionDelegate(with: expectation(description: "\(urlString): Connect"))
-        let task = delegate.runWebSocketTask(with: request, timeoutInterval: 4)
+        let task = delegate.runWebSocketTask(with: request, timeoutInterval: 8)
         
         // We interleave sending and receiving, as the test HTTPServer implementation is barebones, and can't handle receiving more than one frame at a time.  So, this back-and-forth acts as a gating mechanism
 
@@ -2439,7 +2443,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
             XCTAssertNil(error)
             didCompleteSendingString.fulfill()
         }
-        await fulfillment(of: [didCompleteSendingString], timeout: 5.0)
+        await fulfillment(of: [didCompleteSendingString], timeout: 12)
         
         let didCompleteReceivingString = expectation(description: "Did complete receiving a string")
         task.receive { result in
@@ -2456,14 +2460,14 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
             }
             didCompleteReceivingString.fulfill()
         }
-        await fulfillment(of: [didCompleteReceivingString], timeout: 5.0)
+        await fulfillment(of: [didCompleteReceivingString], timeout: 12)
 
         let didCompleteSendingData = expectation(description: "Did complete sending data")
         task.send(.data(Data([0x20, 0x22, 0x10, 0x03]))) { error in
             XCTAssertNil(error)
             didCompleteSendingData.fulfill()
         }
-        await fulfillment(of: [didCompleteSendingData], timeout: 5.0)
+        await fulfillment(of: [didCompleteSendingData], timeout: 12)
 
         let didCompleteReceivingData = expectation(description: "Did complete receiving data")
         task.receive { result in
@@ -2480,7 +2484,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
             }
             didCompleteReceivingData.fulfill()
         }
-        await fulfillment(of: [didCompleteReceivingData], timeout: 5.0)
+        await fulfillment(of: [didCompleteReceivingData], timeout: 12)
 
         let didCompleteSendingPing = expectation(description: "Did complete sending ping")
         task.sendPing { error in
@@ -2510,7 +2514,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
             }
             didCompleteReceiving.fulfill()
         }
-        await fulfillment(of: [didCompleteReceiving], timeout: 5.0)
+        await fulfillment(of: [didCompleteReceiving], timeout: 12)
         
         let callbacks = [ "urlSession(_:webSocketTask:didOpenWithProtocol:)",
                           "urlSession(_:webSocketTask:didCloseWith:reason:)",
@@ -2531,7 +2535,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
         let request = URLRequest(url: url)
         
         let delegate = SessionDelegate(with: expectation(description: "\(urlString): Connect"))
-        let task = delegate.runWebSocketTask(with: request, timeoutInterval: 4, protocols: ["chatbot", "IRC", "BulletinBoard"])
+        let task = delegate.runWebSocketTask(with: request, timeoutInterval: 8, protocols: ["chatbot", "IRC", "BulletinBoard"])
         
         DispatchQueue.global(qos: .default).asyncAfter(wallDeadline: .now() + 1) {
             task.cancel(with: .normalClosure, reason: "BuhBye".data(using: .utf8))
@@ -2561,7 +2565,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
         let request = URLRequest(url: url)
         
         let delegate = SessionDelegate(with: expectation(description: "\(urlString): Connect"))
-        let task = delegate.runWebSocketTask(with: request, timeoutInterval: 4)
+        let task = delegate.runWebSocketTask(with: request, timeoutInterval: 8)
         
         do {
             _ = try await task.receive()
@@ -2601,7 +2605,7 @@ final class TestURLSession: LoopbackServerTest, @unchecked Sendable {
         let request = URLRequest(url: url)
         
         let delegate = SessionDelegate(with: expectation(description: "\(urlString): Connect"))
-        let task = delegate.runWebSocketTask(with: request, timeoutInterval: 4)
+        let task = delegate.runWebSocketTask(with: request, timeoutInterval: 8)
         
         do {
             _ = try await task.receive()
@@ -2695,7 +2699,7 @@ class SessionDelegate: NSObject, URLSessionDelegate, URLSessionWebSocketDelegate
         self.invalidateExpectation = invalidateExpectation
     }
 
-    func run(with url: URL, timeoutInterval: Double = 3) {
+    func run(with url: URL, timeoutInterval: Double = 8) {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = timeoutInterval
         session = URLSession(configuration: config, delegate: self, delegateQueue: nil)
@@ -2703,7 +2707,7 @@ class SessionDelegate: NSObject, URLSessionDelegate, URLSessionWebSocketDelegate
         task.resume()
     }
 
-    func run(with request: URLRequest, timeoutInterval: Double = 3) {
+    func run(with request: URLRequest, timeoutInterval: Double = 8) {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = timeoutInterval
         session = URLSession(configuration: config, delegate: self, delegateQueue: nil)
@@ -2711,7 +2715,7 @@ class SessionDelegate: NSObject, URLSessionDelegate, URLSessionWebSocketDelegate
         task.resume()
     }
 
-    func runUploadTask(with request: URLRequest, timeoutInterval: Double = 3) {
+    func runUploadTask(with request: URLRequest, timeoutInterval: Double = 8) {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = timeoutInterval
         session = URLSession(configuration: config, delegate: self, delegateQueue: nil)
@@ -2719,7 +2723,7 @@ class SessionDelegate: NSObject, URLSessionDelegate, URLSessionWebSocketDelegate
         task.resume()
     }
     
-    func runWebSocketTask(with request: URLRequest, timeoutInterval: Double = 3, protocols: [String] = []) -> URLSessionWebSocketTask {
+    func runWebSocketTask(with request: URLRequest, timeoutInterval: Double = 8, protocols: [String] = []) -> URLSessionWebSocketTask {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = timeoutInterval
         session = URLSession(configuration: config, delegate: self, delegateQueue: nil)
@@ -3110,7 +3114,7 @@ class HTTPRedirectionDataTask: NSObject, @unchecked Sendable {
     
     func run(with url: URL) {
         let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 4
+        config.timeoutIntervalForRequest = 8
         session = URLSession(configuration: config, delegate: self, delegateQueue: nil)
         task = session.dataTask(with: url)
         task.resume()

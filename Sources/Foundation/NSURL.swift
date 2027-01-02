@@ -10,6 +10,7 @@
 
 #if os(Windows)
 import WinSDK
+import CRT
 #endif
 
 @_spi(SwiftCorelibsFoundation) @_exported import FoundationEssentials
@@ -22,8 +23,8 @@ import Darwin
 @preconcurrency import Glibc
 #elseif canImport(Musl)
 @preconcurrency import Musl
-#elseif canImport(Bionic)
-@preconcurrency import Bionic
+#elseif canImport(Android)
+@preconcurrency import Android
 #endif
 
 open class NSURL : NSObject, NSSecureCoding, NSCopying, @unchecked Sendable {
@@ -1049,16 +1050,6 @@ extension stat {
         return Date(timeIntervalSince1970: TimeInterval(st_atime))
         #else
         return Date(timespec: st_atim)
-        #endif
-    }
-    
-    var creationDate: Date {
-        #if canImport(Darwin)
-        return Date(timespec: st_birthtimespec)
-        #elseif os(Windows)
-        return Date(timeIntervalSince1970: TimeInterval(st_ctime))
-        #else
-        return Date(timespec: st_ctim)
         #endif
     }
 }

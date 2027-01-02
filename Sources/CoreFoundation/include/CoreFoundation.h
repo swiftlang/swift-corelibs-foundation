@@ -85,8 +85,6 @@
 #include "CFMachPort.h"
 #  endif
 
-#include "CFNotificationCenter.h"
-
 #endif
 
 #if TARGET_OS_OSX || TARGET_OS_IPHONE

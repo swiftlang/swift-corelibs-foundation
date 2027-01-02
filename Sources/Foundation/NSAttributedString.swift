@@ -390,10 +390,13 @@ private extension NSAttributedString {
         if let ptr = rangeInfo.rangePointer {
             if rangeInfo.shouldFetchLongestEffectiveRange {
                 let searchRange = Range(rangeInfo.longestEffectiveRangeSearchRange!, in: contents)
-                let startIdx = contents[searchRange.lowerBound ..< run.range.lowerBound].runs.last(where: {
+                // The run may start before or end after the search range
+                let runStart = Swift.max(searchRange.lowerBound, run.range.lowerBound)
+                let runEnd = Swift.min(searchRange.upperBound, run.range.upperBound)
+                let startIdx = contents[searchRange.lowerBound ..< runStart].runs.last(where: {
                     $0.nsAttributes?[attrName] != value
                 })?.range.upperBound ?? searchRange.lowerBound
-                let endIdx = contents[run.range.upperBound ..< searchRange.upperBound].runs.first(where: {
+                let endIdx = contents[runEnd ..< searchRange.upperBound].runs.first(where: {
                     $0.nsAttributes?[attrName] != value
                 })?.range.lowerBound ?? searchRange.upperBound
                 let clippedStart = Swift.max(searchRange.lowerBound, startIdx)
@@ -484,16 +487,22 @@ open class NSMutableAttributedString : NSAttributedString {
     }
     
     open func replaceCharacters(in range: NSRange, with attrString: NSAttributedString) {
-        contents.replaceSubrange(Range(range, in: contents), with: attrString.contents)
+        if range.location == 0 && range.length == length {
+            // Replacing everything shares the other string's storage, as a copy does
+            contents = attrString.contents
+        } else {
+            contents.replaceSubrange(Range(range, in: contents), with: attrString.contents)
+        }
     }
     
+    // insert, append and setAttributedString go through replaceCharacters(in:with:), so that a subclass that overrides it
+    // sees them, as on Darwin
     open func insert(_ attrString: NSAttributedString, at loc: Int) {
-        let offset = contents.utf16.index(contents.utf16.startIndex, offsetBy: loc)
-        contents.insert(attrString.contents, at: offset)
+        replaceCharacters(in: NSRange(location: loc, length: 0), with: attrString)
     }
     
     open func append(_ attrString: NSAttributedString) {
-        contents.append(attrString.contents)
+        replaceCharacters(in: NSRange(location: length, length: 0), with: attrString)
     }
     
     open func deleteCharacters(in range: NSRange) {
@@ -501,7 +510,7 @@ open class NSMutableAttributedString : NSAttributedString {
     }
     
     open func setAttributedString(_ attrString: NSAttributedString) {
-        contents = attrString.contents
+        replaceCharacters(in: NSRange(location: 0, length: length), with: attrString)
     }
     
     open func beginEditing() {
